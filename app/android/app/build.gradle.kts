@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.trien.app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // permission_handler cần bản này
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

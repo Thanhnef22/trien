@@ -1,6 +1,7 @@
 import 'track_point.dart';
 
-const _maxAccuracyM = 25.0;
+/// Điểm có sai số lớn hơn mức này bị bỏ.
+const maxAccuracyM = 25.0;
 
 /// Đứng yên GPS vẫn rung vài mét, nên chỉ tính khi đã đi xa hơn mức này.
 const _minStepM = 3.0;
@@ -42,7 +43,7 @@ class TrackAccumulator {
 
   /// Trả `true` nếu điểm được chấp nhận.
   bool add(TrackPoint point) {
-    if (point.accuracy > _maxAccuracyM) return false;
+    if (point.accuracy > maxAccuracyM) return false;
     final last = _last;
     if (last == null) {
       _legStart = point.time;
