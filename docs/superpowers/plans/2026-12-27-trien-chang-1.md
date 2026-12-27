@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Mã nằm ở `trien/app`; repo git ở `trien`, đẩy lên `github.com/Thanhnef22/trien`. Mỗi task một nhánh và một pull request; chỉ chủ dự án được merge vào `main`.
+- Mã nằm ở `trien/app`; repo git ở `trien`, đẩy lên `github.com/Thanhnef22/trien`. Mỗi task một nhánh và một pull request; Claude merge vào `main` khi CI xanh (chủ dự án cho phép 28/12/2026).
 - Mã ứng dụng Android: `com.trien.app`. Tên hiển thị: `Triền`.
 - `xml` giữ ở `>=7.1.0 <7.2.0`: từ 7.2 cần Dart 3.14.
 - Chữ trên giao diện là tiếng Việt, số thập phân dùng dấu phẩy (`18,6`).
