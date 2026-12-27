@@ -1,0 +1,34 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trien/app/format.dart';
+
+void main() {
+  test('quãng đường dùng dấu phẩy và một chữ số lẻ', () {
+    expect(formatKm(18640), '18,6');
+    expect(formatKm(0), '0,0');
+  });
+
+  test('thời gian chỉ hiện giờ khi từ một giờ trở lên', () {
+    expect(formatDuration(const Duration(minutes: 7, seconds: 5)), '7:05');
+    expect(
+      formatDuration(const Duration(hours: 2, minutes: 14, seconds: 8)),
+      '2:14:08',
+    );
+  });
+
+  test('pace làm tròn xuống giây', () {
+    expect(formatPace(const Duration(minutes: 30), 5000), '6:00');
+    expect(formatPace(const Duration(milliseconds: 359900), 1000), '5:59');
+  });
+
+  test('chưa có quãng đường thì không có pace', () {
+    expect(formatPace(const Duration(minutes: 30), 0), '–');
+  });
+
+  test('giờ và ngày theo giờ địa phương', () {
+    final time = DateTime(2026, 11, 29, 9, 5);
+    expect(formatClock(time), '09:05');
+    expect(formatClock(time.toUtc()), '09:05');
+    expect(formatDay(time), 'Chủ nhật, 29/11');
+    expect(formatDay(DateTime(2026, 11, 30).toUtc()), 'Thứ Hai, 30/11');
+  });
+}

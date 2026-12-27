@@ -1,0 +1,37 @@
+String formatKm(double metres) =>
+    (metres / 1000).toStringAsFixed(1).replaceAll('.', ',');
+
+String formatDuration(Duration duration) {
+  final seconds = _pad(duration.inSeconds % 60);
+  if (duration.inHours == 0) return '${duration.inMinutes}:$seconds';
+  return '${duration.inHours}:${_pad(duration.inMinutes % 60)}:$seconds';
+}
+
+/// Phút và giây cho mỗi km; dấu gạch khi chưa đi được quãng nào.
+String formatPace(Duration moving, double metres) {
+  if (metres <= 0) return '–';
+  final seconds = moving.inMilliseconds ~/ metres;
+  return '${seconds ~/ 60}:${_pad(seconds % 60)}';
+}
+
+String formatClock(DateTime time) {
+  final local = time.toLocal();
+  return '${_pad(local.hour)}:${_pad(local.minute)}';
+}
+
+String formatDay(DateTime time) {
+  final local = time.toLocal();
+  return '${_weekdays[local.weekday - 1]}, ${local.day}/${local.month}';
+}
+
+const _weekdays = [
+  'Thứ Hai',
+  'Thứ Ba',
+  'Thứ Tư',
+  'Thứ Năm',
+  'Thứ Sáu',
+  'Thứ Bảy',
+  'Chủ nhật',
+];
+
+String _pad(int value) => value.toString().padLeft(2, '0');
