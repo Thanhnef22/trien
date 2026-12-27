@@ -53,6 +53,9 @@ class RecordingController extends ChangeNotifier {
 
   bool get tooShort => distanceM < 100 || moving < const Duration(minutes: 1);
 
+  Future<void> openSettings(LocationProblem problem) =>
+      _source.openSettings(problem);
+
   /// Không làm gì nếu đã có buổi tập.
   Future<LocationProblem?> start(Sport sport) => _inOrder(() async {
     if (_phase != RecordingPhase.idle) return null;

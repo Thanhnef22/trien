@@ -9,6 +9,9 @@ abstract interface class LocationSource {
   /// Xin quyền nếu cần. Trả `null` khi đã sẵn sàng.
   Future<LocationProblem?> prepare();
 
+  /// Mở phần cài đặt của máy sửa được [problem].
+  Future<void> openSettings(LocationProblem problem);
+
   /// Lỗi trong luồng nghĩa là đang mất GPS, chưa phải kết thúc.
   Stream<TrackPoint> watch(Sport sport);
 }
@@ -41,6 +44,12 @@ class GeolocatorSource implements LocationSource {
     await Permission.notification.request();
     return null;
   }
+
+  @override
+  Future<void> openSettings(LocationProblem problem) =>
+      problem == LocationProblem.serviceOff
+      ? Geolocator.openLocationSettings()
+      : Geolocator.openAppSettings();
 
   @override
   Stream<TrackPoint> watch(Sport sport) =>

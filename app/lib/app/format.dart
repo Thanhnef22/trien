@@ -1,5 +1,7 @@
-String formatKm(double metres) =>
-    (metres / 1000).toStringAsFixed(1).replaceAll('.', ',');
+import '../track/track_point.dart';
+
+String formatKm(double metres, {int decimals = 1}) =>
+    (metres / 1000).toStringAsFixed(decimals).replaceAll('.', ',');
 
 /// Mét chẵn, có dấu chấm ngăn hàng nghìn: 1.124.
 String formatMetres(double metres) => metres
@@ -19,6 +21,20 @@ String formatPace(Duration moving, double metres) {
   final seconds = moving.inMilliseconds ~/ metres;
   return '${seconds ~/ 60}:${_pad(seconds % 60)}';
 }
+
+String formatSpeed(Duration moving, double metres) {
+  if (moving <= Duration.zero) return '–';
+  final speed = metres * 3600 / moving.inMilliseconds;
+  return speed.toStringAsFixed(1).replaceAll('.', ',');
+}
+
+/// Người đạp xe quen đọc tốc độ, người chạy quen đọc pace.
+String formatEffort(Sport sport, Duration moving, double metres) =>
+    sport == Sport.ride
+    ? formatSpeed(moving, metres)
+    : formatPace(moving, metres);
+
+String effortUnit(Sport sport) => sport == Sport.ride ? 'km/h' : 'phút/km';
 
 String formatClock(DateTime time) {
   final local = time.toLocal();

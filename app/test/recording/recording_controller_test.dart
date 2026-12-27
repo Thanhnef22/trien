@@ -10,28 +10,8 @@ import 'package:trien/recording/location_source.dart';
 import 'package:trien/recording/recording_controller.dart';
 import 'package:trien/track/track_point.dart';
 
+import '../support/fake_source.dart';
 import '../support/tracks.dart';
-
-class FakeSource implements LocationSource {
-  LocationProblem? problem;
-  int watched = 0;
-  StreamController<TrackPoint>? _points;
-
-  bool get watching => _points?.hasListener ?? false;
-
-  @override
-  Future<LocationProblem?> prepare() async => problem;
-
-  @override
-  Stream<TrackPoint> watch(Sport sport) {
-    watched++;
-    return (_points = StreamController(sync: true)).stream;
-  }
-
-  void emit(TrackPoint point) => _points!.add(point);
-  void fail() => _points!.addError(StateError('GPS tắt'));
-  void end() => _points!.close();
-}
 
 class BrokenStore extends ActivityStore {
   BrokenStore(super.db);
