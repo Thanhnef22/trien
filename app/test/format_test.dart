@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trien/app/format.dart';
+import 'package:trien/track/track_point.dart';
 
 void main() {
   test('quãng đường dùng dấu phẩy và một chữ số lẻ', () {
@@ -37,5 +38,13 @@ void main() {
     expect(formatMetres(999.6), '1.000');
     expect(formatMetres(1124), '1.124');
     expect(formatMetres(-1234567), '-1.234.567');
+  });
+
+  test('đạp xe dùng km/h, chạy dùng pace', () {
+    const hour = Duration(hours: 1);
+    expect(formatEffort(Sport.ride, hour, 24500), '24,5');
+    expect(formatEffort(Sport.run, hour, 12000), '5:00');
+    expect(formatEffort(Sport.ride, Duration.zero, 0), '–');
+    expect(formatKm(325, decimals: 2), '0,33');
   });
 }

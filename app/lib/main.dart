@@ -4,8 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app/app_scope.dart';
+import 'app/shell.dart';
 import 'app/theme.dart';
 import 'app/theme_controller.dart';
+import 'data/activity_store.dart';
+import 'data/database.dart';
+import 'recording/location_source.dart';
+import 'recording/recording_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,36 +22,38 @@ void main() async {
     }
   });
   final preferences = await SharedPreferences.getInstance();
-  runApp(TrienApp(themeController: ThemeController(preferences)));
+  final store = ActivityStore(await AppDatabase.open());
+  runApp(
+    AppScope(
+      store: store,
+      recording: RecordingController(store, const GeolocatorSource()),
+      theme: ThemeController(preferences),
+      child: const TrienApp(),
+    ),
+  );
 }
 
 class TrienApp extends StatelessWidget {
-  const TrienApp({required this.themeController, super.key});
+  const TrienApp({this.home, super.key});
 
-  final ThemeController themeController;
+  /// Thay cho màn hình chính, dùng khi test một màn hình.
+  final Widget? home;
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
     return ListenableBuilder(
-      listenable: themeController,
+      listenable: theme,
       builder: (context, _) => MaterialApp(
         title: 'Triền',
         debugShowCheckedModeBanner: false,
         theme: TrienTheme.light,
         darkTheme: TrienTheme.dark,
-        themeMode: themeController.mode,
+        themeMode: theme.mode,
         locale: const Locale('vi'),
         supportedLocales: const [Locale('vi')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Scaffold(
-          body: Center(
-            child: Text(
-              'Chưa có buổi tập nào',
-              style: TrienText.outingName,
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
+        home: home ?? const Shell(),
       ),
     );
   }

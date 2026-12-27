@@ -14,4 +14,7 @@ Future<void> loadFonts() async {
         .forEach((path) => loader.addFont(rootBundle.load(path)));
     await loader.load();
   }
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+  await icons.load();
 }
