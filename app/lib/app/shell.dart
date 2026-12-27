@@ -1,21 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../recording/live_recording.dart';
 import '../recording/recording_controller.dart';
+import '../screens/detail_screen.dart';
+import '../screens/logbook_screen.dart';
 import '../screens/record_screen.dart';
+import '../screens/today_screen.dart';
 import '../widgets/controls.dart';
 import '../widgets/sky.dart';
 import 'app_scope.dart';
 import 'format.dart';
 import 'theme.dart';
 
-Future<void> openRecorder(BuildContext context, {bool resume = false}) =>
-    Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => RecordScreen(resume: resume),
-      ),
-    );
+/// Kết thúc buổi tập thì mở luôn chi tiết của buổi đó.
+Future<void> openRecorder(BuildContext context, {bool resume = false}) async {
+  final navigator = Navigator.of(context);
+  final id = await navigator.push<String>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => RecordScreen(resume: resume),
+    ),
+  );
+  if (id != null && navigator.mounted) {
+    unawaited(navigator.push(DetailScreen.route(id)));
+  }
+}
 
 /// Bốn tab chính và nút ghi buổi tập.
 class Shell extends StatefulWidget {
@@ -61,7 +72,9 @@ class _ShellState extends State<Shell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          for (var i = 0; i < 4; i++)
+          TodayScreen(onStart: () => openRecorder(context)),
+          const LogbookScreen(),
+          for (var i = 0; i < 2; i++)
             const Sky(child: Center(child: Text('Chưa có buổi tập nào'))),
         ],
       ),
