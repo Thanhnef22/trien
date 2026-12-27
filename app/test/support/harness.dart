@@ -63,6 +63,16 @@ class Harness {
     return result;
   }
 
+  /// Chờ việc chạy ở isolate khác, theo thời gian thật.
+  Future<void> waitFor(Finder finder) async {
+    for (var i = 0; i < 50 && finder.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await settle();
+    }
+  }
+
   Future<void> tap(Finder finder) async {
     await tester.tap(finder);
     await settle();

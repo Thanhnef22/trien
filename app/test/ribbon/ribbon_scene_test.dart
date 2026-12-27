@@ -124,6 +124,16 @@ void main() {
     expect(view.start!.foot.dy, greaterThan(0));
   });
 
+  test('đường chạy thẳng được nhìn ngang, không bị nhìn dọc', () {
+    final line = scene([
+      ...northLine(count: 300, stepM: 10, stepS: 3, altitude: (i) => i / 5),
+    ]);
+    final xs = [
+      for (final wall in line.walls) ...[wall.footA.dx, wall.footB.dx],
+    ];
+    expect(xs.reduce(max) - xs.reduce(min), greaterThan(1.3));
+  });
+
   test('có vạch ở mỗi km', () {
     final summary = TrackSummary.of(hillLoop(), Sport.run);
     final ticks = RibbonScene.of(summary).walls.where((wall) => wall.kmTick);

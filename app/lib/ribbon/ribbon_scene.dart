@@ -16,6 +16,10 @@ const _trackRadius = 0.78;
 /// Địa hình chênh ít hơn mức này không được phóng thành núi.
 const _minReliefM = 30.0;
 
+/// 0 là tròn đều, 1 là thẳng tắp; trên mức này coi là đường dài và hẹp.
+const _longTrack = 0.7;
+const _longTrackTilt = 0.3;
+
 /// Hướng nắng trên mặt đất: từ phía sau bên phải.
 const _sunX = 0.94;
 const _sunY = 0.34;
@@ -97,13 +101,27 @@ class RibbonScene {
     final scale = _trackRadius / reach;
     var highX = 0.0;
     var highY = 0.0;
+    var spreadX = 0.0;
+    var spreadY = 0.0;
+    var spreadXY = 0.0;
     for (final node in all) {
-      highX += (node.x - midX) * level(node);
-      highY += (node.y - midY) * level(node);
+      final (x, y) = (node.x - midX, node.y - midY);
+      highX += x * level(node);
+      highY += y * level(node);
+      spreadX += x * x;
+      spreadY += y * y;
+      spreadXY += x * y;
     }
-    final facing = highX == 0 && highY == 0
-        ? yaw
-        : yaw + pi / 2 - atan2(highY, highX);
+    final skew = sqrt(pow(spreadX - spreadY, 2) + 4 * spreadXY * spreadXY);
+    var facing = yaw;
+    if (skew > _longTrack * (spreadX + spreadY)) {
+      // Đường dài và hẹp: đặt nằm ngang, nhìn dọc thì chỉ thấy một vạch.
+      facing += _longTrackTilt - atan2(2 * spreadXY, spreadX - spreadY) / 2;
+      final turn = facing - yaw;
+      if (highX * sin(turn) + highY * cos(turn) < 0) facing += pi;
+    } else if (highX != 0 || highY != 0) {
+      facing += pi / 2 - atan2(highY, highX);
+    }
     final (sine, cosine) = (sin(facing), cos(facing));
 
     /// Vị trí trên mặt đĩa sau khi xoay; y dương là phía xa.

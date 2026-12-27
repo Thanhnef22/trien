@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../recording/live_recording.dart';
 import '../recording/recording_controller.dart';
+import '../screens/data_screen.dart';
 import '../screens/detail_screen.dart';
 import '../screens/logbook_screen.dart';
+import '../screens/month_screen.dart';
 import '../screens/record_screen.dart';
 import '../screens/today_screen.dart';
 import '../widgets/controls.dart';
-import '../widgets/sky.dart';
 import 'app_scope.dart';
 import 'format.dart';
 import 'theme.dart';
@@ -74,8 +75,8 @@ class _ShellState extends State<Shell> {
         children: [
           TodayScreen(onStart: () => openRecorder(context)),
           const LogbookScreen(),
-          for (var i = 0; i < 2; i++)
-            const Sky(child: Center(child: Text('Chưa có buổi tập nào'))),
+          const MonthScreen(),
+          const DataScreen(),
         ],
       ),
       bottomNavigationBar: _Dock(
@@ -150,6 +151,7 @@ class _Dock extends StatelessWidget {
                 child: Material(
                   color: colors.surface,
                   shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
                   child: SizedBox(
                     height: TrienSpace.dockHeight,
                     child: Padding(
