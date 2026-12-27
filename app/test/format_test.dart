@@ -31,4 +31,11 @@ void main() {
     expect(formatDay(time), 'Chủ nhật, 29/11');
     expect(formatDay(DateTime(2026, 11, 30).toUtc()), 'Thứ Hai, 30/11');
   });
+
+  test('mét có dấu ngăn hàng nghìn', () {
+    expect(formatMetres(0), '0');
+    expect(formatMetres(999.6), '1.000');
+    expect(formatMetres(1124), '1.124');
+    expect(formatMetres(-1234567), '-1.234.567');
+  });
 }

@@ -1,6 +1,12 @@
 String formatKm(double metres) =>
     (metres / 1000).toStringAsFixed(1).replaceAll('.', ',');
 
+/// Mét chẵn, có dấu chấm ngăn hàng nghìn: 1.124.
+String formatMetres(double metres) => metres
+    .round()
+    .toString()
+    .replaceAllMapped(RegExp(r'(?<=\d)(?=(\d{3})+$)'), (_) => '.');
+
 String formatDuration(Duration duration) {
   final seconds = _pad(duration.inSeconds % 60);
   if (duration.inHours == 0) return '${duration.inMinutes}:$seconds';

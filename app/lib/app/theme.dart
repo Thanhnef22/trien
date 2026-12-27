@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../track/track_point.dart';
+
 @immutable
 class TrienColors extends ThemeExtension<TrienColors> {
   const TrienColors({
@@ -82,6 +84,13 @@ class TrienColors extends ThemeExtension<TrienColors> {
 
   static TrienColors of(BuildContext context) =>
       Theme.of(context).extension<TrienColors>()!;
+
+  /// Màu chỗ thấp và chỗ cao của từng môn.
+  (Color low, Color high) ramp(Sport sport) => switch (sport) {
+    Sport.run => (runLow, runHigh),
+    Sport.ride => (rideLow, rideHigh),
+    Sport.hike => (hikeLow, hikeHigh),
+  };
 
   /// Bảng màu cố định nên không cần thay từng màu.
   @override
