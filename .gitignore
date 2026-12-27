@@ -1,0 +1,8 @@
+# Thông số giao diện tham khảo, chưa rõ giấy phép nên không đưa lên repo.
+/DESIGN.md
+
+.env
+.env.*
+!.env.example
+.idea/
+.DS_Store
