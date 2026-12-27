@@ -1,4 +1,5 @@
 import '../track/track_point.dart';
+import 'calendar.dart';
 
 String formatKm(double metres, {int decimals = 1}) =>
     (metres / 1000).toStringAsFixed(decimals).replaceAll('.', ',');
@@ -44,6 +45,18 @@ String formatClock(DateTime time) {
 String formatDay(DateTime time) {
   final local = time.toLocal();
   return '${_weekdays[local.weekday - 1]}, ${local.day}/${local.month}';
+}
+
+/// Hôm nay 07:42, Hôm qua 06:00, hoặc Thứ Sáu, 27/11 16:05.
+String formatWhen(DateTime time, DateTime now) {
+  final day = dayOf(time);
+  final today = dayOf(now);
+  final label = day == today
+      ? 'Hôm nay'
+      : day == DateTime(today.year, today.month, today.day - 1)
+      ? 'Hôm qua'
+      : formatDay(time);
+  return '$label ${formatClock(time)}';
 }
 
 const _weekdays = [

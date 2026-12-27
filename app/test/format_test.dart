@@ -47,4 +47,14 @@ void main() {
     expect(formatEffort(Sport.ride, Duration.zero, 0), '–');
     expect(formatKm(325, decimals: 2), '0,33');
   });
+
+  test('ngày gần đây đọc là hôm nay, hôm qua', () {
+    final now = DateTime(2026, 11, 29, 0, 30);
+    expect(formatWhen(DateTime(2026, 11, 29, 0, 5), now), 'Hôm nay 00:05');
+    expect(formatWhen(DateTime(2026, 11, 28, 23, 50), now), 'Hôm qua 23:50');
+    expect(
+      formatWhen(DateTime(2026, 11, 27, 16, 5), now),
+      'Thứ Sáu, 27/11 16:05',
+    );
+  });
 }

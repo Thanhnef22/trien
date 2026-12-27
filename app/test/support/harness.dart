@@ -16,13 +16,21 @@ import 'fake_source.dart';
 import 'fonts.dart';
 
 class Harness {
-  Harness._(this.tester, this.store, this.source, this.recording, this.theme);
+  Harness._(
+    this.tester,
+    this.store,
+    this.source,
+    this.recording,
+    this.theme,
+    this.now,
+  );
 
   final WidgetTester tester;
   final ActivityStore store;
   final FakeSource source;
   final RecordingController recording;
   final ThemeController theme;
+  final DateTime Function() now;
 
   /// Mở cả app, hoặc chỉ [home] nếu có.
   Future<void> open({Widget? home, double textScale = 1}) async {
@@ -32,6 +40,7 @@ class Harness {
         store: store,
         recording: recording,
         theme: theme,
+        now: now,
         child: TrienApp(home: home),
       ),
     );
@@ -83,13 +92,20 @@ void appTest(
   );
   final activities = store(database);
   final source = FakeSource();
-  final recording = RecordingController(
-    activities,
-    source,
-    now: tester.binding.clock.now,
-  );
+  // Trưa Chủ nhật 29/11/2026, rồi chạy theo đồng hồ giả của test.
+  final opened = tester.binding.clock.now();
+  DateTime now() => DateTime(
+    2026,
+    11,
+    29,
+    12,
+  ).add(tester.binding.clock.now().difference(opened));
+  final recording = RecordingController(activities, source, now: now);
   final theme = ThemeController(await SharedPreferences.getInstance());
-  await body(tester, Harness._(tester, activities, source, recording, theme));
+  await body(
+    tester,
+    Harness._(tester, activities, source, recording, theme, now),
+  );
   await tester.pumpWidget(const SizedBox());
   recording.dispose();
   // Đóng ngoài giờ giả, nếu không sẽ chờ mãi.
