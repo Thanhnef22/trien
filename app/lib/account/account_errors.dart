@@ -17,6 +17,14 @@ String accountError(Object error) => switch (error) {
     'Thông tin chưa hợp lệ. Hãy kiểm tra lại.',
   ApiException(code: 'too_many_requests') =>
     'Bạn đã thử quá nhiều lần. Hãy đợi 15 phút.',
+  ApiException(code: 'segment_out_of_range') =>
+    'Khoảng này đi qua chỗ tạm dừng hoặc vùng giữ kín.',
+  ApiException(code: 'segment_length_invalid') =>
+    'Đoạn phải dài từ 300 m đến 20 km.',
+  ApiException(code: 'segment_in_use') =>
+    'Đã có người khác trên bảng nên không xóa được.',
+  ApiException(code: 'not_found') =>
+    'Không tìm thấy. Có thể đã bị xóa từ máy khác.',
   ApiException(status: >= 500) =>
     'Máy chủ đang gặp sự cố. Bạn thử lại sau nhé.',
   _ => 'Chưa làm được. Bạn thử lại nhé.',

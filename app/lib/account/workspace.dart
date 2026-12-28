@@ -5,11 +5,18 @@ import '../data/database.dart';
 import '../data/sync_engine.dart';
 import '../recording/location_source.dart';
 import '../recording/recording_controller.dart';
+import '../segments/segment_api.dart';
 import 'api_client.dart';
 
 /// Dữ liệu trên máy và việc ghi buổi tập của một tài khoản, hoặc của khách.
 class Workspace {
-  Workspace(this.database, this.store, this.recording, {this.sync});
+  Workspace(
+    this.database,
+    this.store,
+    this.recording, {
+    this.sync,
+    this.segments,
+  });
 
   static Future<Workspace> open({
     required AccountUser? user,
@@ -32,6 +39,7 @@ class Workspace {
       store,
       RecordingController(store, source),
       sync: SyncEngine(database, api),
+      segments: SegmentApi(api),
     );
   }
 
@@ -41,6 +49,7 @@ class Workspace {
 
   /// Trống khi là khách.
   final SyncEngine? sync;
+  final SegmentApi? segments;
 
   Future<void> close() {
     sync?.stop();

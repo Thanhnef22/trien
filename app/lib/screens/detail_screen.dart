@@ -8,6 +8,7 @@ import '../app/app_scope.dart';
 import '../app/format.dart';
 import '../app/theme.dart';
 import '../data/activity_store.dart';
+import '../data/database.dart';
 import '../ribbon/ribbon_view.dart';
 import '../track/gpx.dart';
 import '../track/track_accumulator.dart';
@@ -17,8 +18,10 @@ import '../widgets/controls.dart';
 import '../widgets/figure.dart';
 import '../widgets/loaded.dart';
 import '../widgets/profile_chart.dart';
+import '../widgets/ranking_panel.dart';
 import '../widgets/sky.dart';
 import '../widgets/sport.dart';
+import 'new_segment_screen.dart';
 
 typedef ShareFile = Future<void> Function(String name, String contents);
 
@@ -243,6 +246,7 @@ class _Detail extends StatelessWidget {
 
   Widget _body(BuildContext context, TrackSummary summary) {
     final colors = TrienColors.of(context);
+    final signedIn = AppScope.of(context).workspace.segments != null;
     final heights = summary.altitudes.nonNulls;
     final Activity(:sport, :moving, :distanceM) = activity;
     return CustomScrollView(
@@ -313,6 +317,9 @@ class _Detail extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: TrienSpace.cardGap),
+              ] else if (signedIn) ...[
+                RankingPanel(activity: activity),
+                const SizedBox(height: TrienSpace.cardGap),
               ],
               if (summary.kept.isNotEmpty)
                 Panel(
@@ -341,6 +348,8 @@ class _Detail extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       ProfileChart(summary: summary, sport: sport),
+                      if (signedIn && activity.uploadError == null)
+                        _NewSegmentButton(activity.id),
                       if (summary.splits.isNotEmpty) ...[
                         const SizedBox(height: 14),
                         _Splits(splits: summary.splits, sport: sport),
@@ -354,6 +363,51 @@ class _Detail extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Máy chủ cắt đoạn từ bản nó đang giữ, nên buổi tập phải tải lên trước.
+class _NewSegmentButton extends StatefulWidget {
+  const _NewSegmentButton(this.activityId);
+
+  final String activityId;
+
+  @override
+  State<_NewSegmentButton> createState() => _NewSegmentButtonState();
+}
+
+class _NewSegmentButtonState extends State<_NewSegmentButton> {
+  late final _pending = AppScope.of(context).store
+      .watchPending(widget.activityId);
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: _pending,
+    builder: (context, snapshot) {
+      final uploaded = snapshot.data?.contains(ChangeKind.create) == false;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          QuietButton(
+            label: 'Tạo đoạn đường',
+            onPressed: uploaded
+                ? () => Navigator.push(
+                    context,
+                    NewSegmentScreen.route(widget.activityId),
+                  )
+                : null,
+          ),
+          if (snapshot.hasData && !uploaded)
+            Text(
+              'Chờ buổi tập tải lên xong.',
+              textAlign: TextAlign.center,
+              style: TrienText.caption.copyWith(
+                color: TrienColors.of(context).secondary,
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// Từng km: thanh càng dài là càng nhanh, km chậm nhất có màu.
