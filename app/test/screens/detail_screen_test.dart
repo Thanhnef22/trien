@@ -129,6 +129,37 @@ void main() {
     expect(find.byType(DetailScreen), findsNothing);
   });
 
+  appTest('xuất rồi nhập lại vẫn ra đúng quãng đường', (tester, app) async {
+    final id = await app.store.start(Sport.run, trackStart);
+    final good = northLine(count: 100, stepM: 10, stepS: 4);
+    for (final point in good) {
+      await app.store.addPoint(id, point);
+      // GPS yếu: lệch ngang khoảng 15 m, app đã bỏ khi tính.
+      await app.store.addPoint(
+        id,
+        TrackPoint(
+          lat: point.lat,
+          lng: point.lng + 0.00015,
+          altitude: point.altitude,
+          accuracy: 80,
+          time: point.time.add(const Duration(seconds: 2)),
+        ),
+      );
+    }
+    await app.store.finish(id, good.last.time);
+    final before = (await app.saved()).single.distanceM;
+    expect(before, closeTo(990, 1));
+
+    late String contents;
+    await open(app, id, share: (_, text) async => contents = text);
+    await app.tap(find.text('Xuất GPX'));
+    final track = readGpx(utf8.encode(contents));
+    expect(await app.store.import(track, Sport.run), isNull);
+    await app.store.delete(id);
+    await app.store.import(track, Sport.run);
+    expect((await app.saved()).single.distanceM, closeTo(before, 1));
+  });
+
   appTest('xuất GPX gọi chia sẻ với tệp .gpx', (tester, app) async {
     final id = await saveRun(app.store, start: sunday, name: 'Dốc/cầu: 1');
     late String name;

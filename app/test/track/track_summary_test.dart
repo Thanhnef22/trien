@@ -27,6 +27,50 @@ void main() {
     }
   });
 
+  test('mất GPS 20 giây, một điểm lạc mốc không thành leo', () {
+    for (final other in [55.0, -18.0]) {
+      final summary = TrackSummary.of([
+        ...northLine(count: 80, stepM: 10, stepS: 4, altitude: (_) => 10),
+        ...northLine(
+          count: 80,
+          stepM: 10,
+          stepS: 4,
+          fromM: 840,
+          fromS: 336,
+          altitude: (i) => i == 0 ? other : 10,
+        ),
+      ], Sport.run);
+      expect(summary.ascentM, 0);
+      expect(summary.altitudes, everyElement(closeTo(10, 1)));
+    }
+  });
+
+  test('đổi mốc lúc đứng yên không thành leo', () {
+    for (final after in [38.0, -18.0]) {
+      final summary = TrackSummary.of([
+        ...northLine(count: 80, stepM: 10, stepS: 4, altitude: (_) => 10),
+        ...northLine(
+          count: 15,
+          stepM: 0,
+          stepS: 1,
+          fromM: 790,
+          fromS: 317,
+          altitude: (i) => i < 7 ? 10 : after,
+        ),
+        ...northLine(
+          count: 80,
+          stepM: 10,
+          stepS: 4,
+          fromM: 800,
+          fromS: 335,
+          altitude: (_) => after,
+        ),
+      ], Sport.run);
+      expect(summary.ascentM, 0);
+      expect(summary.altitudes, everyElement(closeTo(after, 1)));
+    }
+  });
+
   test('đổi mốc ở chặng sau không làm lệch chặng trước', () {
     final summary = TrackSummary.of([
       ...northLine(count: 50, stepM: 10, stepS: 4, altitude: (_) => 10),
