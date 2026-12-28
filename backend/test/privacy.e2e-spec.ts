@@ -25,6 +25,7 @@ describe('riêng tư giữa hai tài khoản', () => {
 
     const probes = [
       ['get', '/track', undefined],
+      ['get', '/efforts', undefined],
       ['patch', '', { name: 'Của tôi' }],
       ['delete', '', undefined],
     ] as const;

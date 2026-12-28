@@ -6,7 +6,9 @@ import type { Sport } from '../generated/prisma/client';
 import { acceptPoints, openStretches } from '../track/track';
 import { unpackTrack } from '../track/track-data';
 import { buildSegment } from './build-segment';
+import { readStandings, type Standings } from './leaderboard';
 import type { SegmentPoint } from './match';
+import { hasFailed, MatchWorker } from './match-worker';
 import type { CreateSegmentInput, NearQuery } from './segments.schemas';
 
 const NEAR_M = 10_000;
@@ -21,14 +23,7 @@ export interface NearbySegment {
   startLng: number;
 }
 
-export interface Place {
-  place: number;
-  elapsedS: number;
-  /** `YYYY-MM-DD` theo giờ Việt Nam. */
-  date: string;
-}
-
-export interface SegmentDetail {
+export interface SegmentDetail extends Standings {
   id: string;
   name: string;
   sport: Sport;
@@ -38,14 +33,14 @@ export interface SegmentDetail {
   canDelete: boolean;
   /** Các buổi có từ trước còn đang được so với đoạn này. */
   matching: boolean;
-  leaderboard: (Place & { name: string; isMe: boolean })[];
-  me: Place | null;
-  myEfforts: { activityId: string; elapsedS: number; date: string }[];
 }
 
 @Injectable()
 export class SegmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly worker: MatchWorker,
+  ) {}
 
   /** Gửi lại cùng id thì trả đoạn đã tạo. */
   async create(
@@ -66,6 +61,7 @@ export class SegmentsService {
       const built = buildSegment(stretches, fromM, toM);
       if (typeof built === 'string') throw cannotBuild[built]();
       await this.insert({ id, userId, sport, name, ...built });
+      this.worker.wake();
     } else if (existing.createdBy !== userId) {
       throw notFound();
     }
@@ -89,12 +85,8 @@ export class SegmentsService {
       where: { id },
       include: {
         creator: { select: { displayName: true } },
-        _count: {
-          select: {
-            matchJobs: true,
-            efforts: { where: { userId: { not: userId } } },
-          },
-        },
+        matchJobs: true,
+        _count: { select: { efforts: { where: { userId: { not: userId } } } } },
       },
     });
     if (!segment) throw notFound();
@@ -106,10 +98,8 @@ export class SegmentsService {
       points: segment.points as SegmentPoint[],
       creatorName: segment.creator?.displayName ?? null,
       canDelete: segment.createdBy === userId && segment._count.efforts === 0,
-      matching: segment._count.matchJobs > 0,
-      leaderboard: [],
-      me: null,
-      myEfforts: [],
+      matching: segment.matchJobs.some((job) => !hasFailed(job)),
+      ...(await readStandings(this.prisma, id, userId)),
     };
   }
 
