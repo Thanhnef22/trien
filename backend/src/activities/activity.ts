@@ -59,6 +59,17 @@ export const toActivityRecord = (row: Activity): ActivityRecord => ({
   deletedAt: row.deletedAt?.toISOString() ?? null,
 });
 
+/** `off`: chưa bật xếp hạng; `failed`: máy chủ đã thử lại nhiều lần mà không được. */
+export interface ActivityEfforts {
+  status: 'off' | 'pending' | 'done' | 'failed';
+  efforts: {
+    segmentId: string;
+    segmentName: string;
+    elapsedS: number;
+    startedAt: string;
+  }[];
+}
+
 const conflict = (code: string, message: string) => (row: Activity) =>
   new ApiError(HttpStatus.CONFLICT, {
     code,

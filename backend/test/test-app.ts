@@ -8,6 +8,7 @@ import { BackgroundTasks } from '../src/common/background-tasks';
 import { PrismaService } from '../src/database/prisma.service';
 import type { EmailCodePurpose } from '../src/generated/prisma/client';
 import { MailService } from '../src/mail/mail.service';
+import { MatchWorker } from '../src/segments/match-worker';
 
 export const EMAIL = 'an@example.com';
 export const PASSWORD = 'mat-khau-cua-an';
@@ -47,6 +48,8 @@ export class TestApp {
       logger: false,
     });
     setupApp(app);
+    // Test tự gọi runJobs() để kết quả luôn giống nhau.
+    app.get(MatchWorker).wake = () => undefined;
     await app.init();
     const prisma = app.get(PrismaService);
     await prisma.user.deleteMany();
@@ -57,6 +60,11 @@ export class TestApp {
 
   get prisma(): PrismaService {
     return this.app.get(PrismaService);
+  }
+
+  /** Làm hết các việc so khớp đang chờ. */
+  async runJobs(): Promise<void> {
+    while (await this.app.get(MatchWorker).runOne());
   }
 
   stop(): Promise<void> {

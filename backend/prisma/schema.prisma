@@ -164,7 +164,8 @@ model MatchJob {
   activityId String?  @map("activity_id") @db.Uuid
   segmentId  String?  @map("segment_id") @db.Uuid
   attempts   Int      @default(0)
-  runAfter   DateTime @default(now()) @map("run_after") @db.Timestamptz(3)
+  /// Giờ của database, vì bộ xử lý cũng so với giờ đó.
+  runAfter   DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("run_after") @db.Timestamptz(3)
   /// Chỉ tên loại lỗi.
   lastError  String?  @map("last_error")
 
