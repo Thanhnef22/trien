@@ -1,0 +1,60 @@
+# Mật khẩu ở đây chỉ dành cho máy cá nhân, và các cổng chỉ mở cho chính máy này.
+# Đặt tên riêng: mặc định Docker lấy tên thư mục "backend", trùng với QLCT.
+name: trien
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.7-alpine
+    environment:
+      POSTGRES_USER: trien
+      POSTGRES_PASSWORD: trien
+      POSTGRES_DB: trien
+    ports: ['127.0.0.1:5433:5432']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      # Qua TCP: lúc khởi tạo, máy chủ tạm chỉ nghe ở socket.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U trien -d trien']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:1026:1025', '127.0.0.1:8026:8025']
+
+  # docker compose --profile full up -d --wait: chạy cả API trong Docker.
+  migrate:
+    profiles: [full]
+    build: .
+    command: npx prisma migrate deploy
+    environment: &api-environment
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://trien:trien@postgres:5432/trien
+      AUTH_SECRET: development-only-doi-khoa-nay-truoc-khi-trien-khai
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: Triền <no-reply@trien.local>
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    profiles: [full]
+    build: .
+    environment: *api-environment
+    ports: ['127.0.0.1:3001:3001']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/v1/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
