@@ -4,14 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account/account_controller.dart';
+import 'account/api_client.dart';
+import 'account/workspace.dart';
 import 'app/app_scope.dart';
 import 'app/shell.dart';
 import 'app/theme.dart';
 import 'app/theme_controller.dart';
-import 'data/activity_store.dart';
-import 'data/database.dart';
 import 'recording/location_source.dart';
-import 'recording/recording_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,11 +22,17 @@ void main() async {
     }
   });
   final preferences = await SharedPreferences.getInstance();
-  final store = ActivityStore(await AppDatabase.open());
+  final url = configuredApiUrl();
+  final account = AccountController(
+    preferences,
+    url == null ? null : ApiClient(url),
+    open: (user) =>
+        Workspace.open(user: user, source: const GeolocatorSource()),
+  );
+  await account.restore();
   runApp(
-    AppScope(
-      store: store,
-      recording: RecordingController(store, const GeolocatorSource()),
+    AppRoot(
+      account: account,
       theme: ThemeController(preferences),
       child: const TrienApp(),
     ),

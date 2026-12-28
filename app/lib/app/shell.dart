@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../recording/live_recording.dart';
 import '../recording/recording_controller.dart';
-import '../screens/data_screen.dart';
+import '../screens/settings_screen.dart';
 import '../screens/detail_screen.dart';
 import '../screens/logbook_screen.dart';
 import '../screens/month_screen.dart';
@@ -87,7 +87,7 @@ class _ShellState extends State<Shell> {
           // Không const, để dựng lại được theo ngày mới.
           LogbookScreen(),
           MonthScreen(),
-          const DataScreen(),
+          const SettingsScreen(),
         ],
       ),
       bottomNavigationBar: _Dock(

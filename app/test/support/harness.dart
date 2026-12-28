@@ -4,7 +4,10 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trien/account/account_controller.dart';
+import 'package:trien/account/workspace.dart';
 import 'package:trien/app/app_scope.dart';
 import 'package:trien/app/theme_controller.dart';
 import 'package:trien/data/activity_store.dart';
@@ -12,33 +15,36 @@ import 'package:trien/data/database.dart';
 import 'package:trien/main.dart';
 import 'package:trien/recording/recording_controller.dart';
 
+import 'fake_api.dart';
 import 'fake_source.dart';
 import 'fonts.dart';
 
 class Harness {
   Harness._(
     this.tester,
-    this.store,
+    this.account,
     this.source,
-    this.recording,
     this.theme,
     this.now,
+    this.server,
   );
 
   final WidgetTester tester;
-  final ActivityStore store;
+  final AccountController account;
   final FakeSource source;
-  final RecordingController recording;
   final ThemeController theme;
   final DateTime Function() now;
+  final FakeApi server;
+
+  ActivityStore get store => account.workspace.store;
+  RecordingController get recording => account.workspace.recording;
 
   /// Mở cả app, hoặc chỉ [home] nếu có.
   Future<void> open({Widget? home, double textScale = 1}) async {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     await tester.pumpWidget(
-      AppScope(
-        store: store,
-        recording: recording,
+      AppRoot(
+        account: account,
         theme: theme,
         now: now,
         child: TrienApp(home: home),
@@ -84,23 +90,19 @@ void appTest(
   String name,
   Future<void> Function(WidgetTester tester, Harness app) body, {
   ActivityStore Function(AppDatabase database) store = ActivityStore.new,
+  bool hasServer = true,
+  String? signedInAs,
   Size size = const Size(402, 874),
 }) => testWidgets(name, (tester) async {
   await tester.runAsync(loadFonts);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   SharedPreferences.setMockInitialValues({});
+  FlutterSecureStorage.setMockInitialValues({});
   tester.view
     ..physicalSize = size * 2
     ..devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final database = AppDatabase(
-    DatabaseConnection(
-      NativeDatabase.memory(),
-      closeStreamsSynchronously: true,
-    ),
-  );
-  final activities = store(database);
   final source = FakeSource();
   // Trưa Chủ nhật 29/11/2026, rồi chạy theo đồng hồ giả của test.
   final opened = tester.binding.clock.now();
@@ -110,14 +112,58 @@ void appTest(
     29,
     12,
   ).add(tester.binding.clock.now().difference(opened));
-  final recording = RecordingController(activities, source, now: now);
-  final theme = ThemeController(await SharedPreferences.getInstance());
+  final workspaces = <Workspace>[];
+  final server = FakeApi();
+  final api = server.client();
+  if (signedInAs != null) await api.setSession(server.newSession(signedInAs));
+  final preferences = await SharedPreferences.getInstance();
+  final account = AccountController(
+    preferences,
+    hasServer ? api : null,
+    open: (user) async {
+      final database = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
+      final activities = user == null
+          ? store(database)
+          : ActivityStore(database, synced: true);
+      final workspace = _TestWorkspace(
+        database,
+        activities,
+        RecordingController(activities, source, now: now),
+      );
+      workspaces.add(workspace);
+      return workspace;
+    },
+    deleteDatabase: (_) async {},
+  );
+  await account.restore();
   await body(
     tester,
-    Harness._(tester, activities, source, recording, theme, now),
+    Harness._(
+      tester,
+      account,
+      source,
+      ThemeController(preferences),
+      now,
+      server,
+    ),
   );
   await tester.pumpWidget(const SizedBox());
-  recording.dispose();
-  // Đóng ngoài giờ giả, nếu không sẽ chờ mãi.
-  await tester.runAsync(database.close);
+  for (final workspace in workspaces) {
+    workspace.recording.dispose();
+    // Đóng ngoài giờ giả, nếu không sẽ chờ mãi.
+    await tester.runAsync(workspace.database.close);
+  }
 }, timeout: const Timeout(Duration(seconds: 20)));
+
+/// Đóng ở cuối test, vì đóng database trong giờ giả sẽ chờ mãi.
+class _TestWorkspace extends Workspace {
+  _TestWorkspace(super.database, super.store, super.recording);
+
+  @override
+  Future<void> close() async {}
+}

@@ -180,6 +180,141 @@ Future<bool?> ask(
   },
 );
 
+/// Bỏ khoảng trắng thừa trong tên người dùng gõ.
+String oneLine(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Hỏi một dòng chữ; trống nếu bấm Hủy.
+Future<String?> askText(
+  BuildContext context, {
+  required String title,
+  required String label,
+  required String yes,
+  String? message,
+  String initial = '',
+  int? maxLength,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _TextDialog(
+    title: title,
+    label: label,
+    yes: yes,
+    message: message,
+    initial: initial,
+    maxLength: maxLength,
+  ),
+);
+
+/// Hỏi mật khẩu trước khi làm việc không lấy lại được.
+Future<String?> askPassword(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String yes,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _TextDialog(
+    title: title,
+    label: 'Mật khẩu',
+    yes: yes,
+    message: message,
+    password: true,
+  ),
+);
+
+class _TextDialog extends StatefulWidget {
+  const _TextDialog({
+    required this.title,
+    required this.label,
+    required this.yes,
+    this.message,
+    this.initial = '',
+    this.maxLength,
+    this.password = false,
+  });
+
+  final String title;
+  final String label;
+  final String yes;
+  final String? message;
+  final String initial;
+  final int? maxLength;
+  final bool password;
+
+  @override
+  State<_TextDialog> createState() => _TextDialogState();
+}
+
+class _TextDialogState extends State<_TextDialog> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  String get _value => widget.password ? _text.text : oneLine(_text.text);
+
+  void _save() {
+    if (_value.isNotEmpty) Navigator.pop(context, _value);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = TrienColors.of(context);
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      scrollable: true,
+      title: Text(widget.title, style: TrienText.outingName),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.message case final message?) ...[
+            Text(
+              message,
+              style: TrienText.caption.copyWith(
+                color: colors.secondary,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          TextField(
+            controller: _text,
+            autofocus: true,
+            obscureText: widget.password,
+            maxLength: widget.maxLength,
+            textCapitalization: widget.password
+                ? TextCapitalization.none
+                : TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: widget.label),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Hủy'),
+        ),
+        ListenableBuilder(
+          listenable: _text,
+          builder: (context, _) => TextButton(
+            onPressed: _value.isEmpty ? null : _save,
+            style: widget.password
+                ? TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  )
+                : null,
+            child: Text(widget.yes),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 void tell(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..clearSnackBars()
   ..showSnackBar(

@@ -97,12 +97,27 @@ class SyncCursor extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
-  static Future<AppDatabase> open() async {
-    final folder = await getApplicationSupportDirectory();
-    return AppDatabase(
-      NativeDatabase.createInBackground(File(p.join(folder.path, 'trien.db'))),
-    );
+  /// Mỗi tài khoản một tệp; không có [userId] là tệp của khách.
+  static Future<AppDatabase> open({String? userId, Directory? folder}) async =>
+      AppDatabase(
+        NativeDatabase.createInBackground(await _file(userId, folder)),
+      );
+
+  /// Chỉ gọi khi database của tài khoản đã đóng.
+  static Future<void> deleteFor(String userId, {Directory? folder}) async {
+    final file = await _file(userId, folder);
+    for (final suffix in const ['', '-journal', '-wal', '-shm']) {
+      final part = File('${file.path}$suffix');
+      if (await part.exists()) await part.delete();
+    }
   }
+
+  static Future<File> _file(String? userId, Directory? folder) async => File(
+    p.join(
+      (folder ?? await getApplicationSupportDirectory()).path,
+      userId == null ? 'trien.db' : 'trien_$userId.db',
+    ),
+  );
 
   @override
   int get schemaVersion => 2;

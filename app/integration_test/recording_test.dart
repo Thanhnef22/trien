@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trien/account/account_controller.dart';
+import 'package:trien/account/workspace.dart';
 import 'package:trien/app/app_scope.dart';
 import 'package:trien/app/theme_controller.dart';
 import 'package:trien/data/activity_store.dart';
@@ -60,11 +62,17 @@ void main() {
       }
     }
 
+    final preferences = await SharedPreferences.getInstance();
+    final account = AccountController(
+      preferences,
+      null,
+      open: (_) async => Workspace(database, store, recording),
+    );
+    await account.restore();
     await tester.pumpWidget(
-      AppScope(
-        store: store,
-        recording: recording,
-        theme: ThemeController(await SharedPreferences.getInstance()),
+      AppRoot(
+        account: account,
+        theme: ThemeController(preferences),
         now: () => now,
         child: const TrienApp(),
       ),
