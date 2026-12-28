@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trien/recording/location_source.dart';
 import 'package:trien/screens/account/login_screen.dart';
+import 'package:trien/screens/account/register_screen.dart';
 import 'package:trien/screens/segment_screen.dart';
 import 'package:trien/screens/segments_screen.dart';
 import 'package:trien/track/track_point.dart';
@@ -37,6 +38,12 @@ void main() {
       expect(app.source.asked, 0);
     },
   );
+
+  appTest('khách chưa có tài khoản thì tạo được ngay', (tester, app) async {
+    await open(app);
+    await app.tap(find.text('Tạo tài khoản'));
+    expect(find.byType(RegisterScreen), findsOneWidget);
+  });
 
   appTest('bản không có máy chủ thì nói rõ', hasServer: false, (
     tester,

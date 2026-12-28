@@ -142,18 +142,14 @@ class _RankingPanelState extends State<RankingPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MergeSemantics(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Xếp hạng',
-                    style: TrienText.rowTitle.copyWith(color: colors.ink),
-                  ),
-                ),
-                Switch(value: ranked, onChanged: imported ? null : _set),
-              ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Xếp hạng',
+              style: TrienText.rowTitle.copyWith(color: colors.ink),
             ),
+            value: ranked,
+            onChanged: imported ? null : _set,
           ),
           ValueListenableBuilder(
             valueListenable: _scope.workspace.sync!.state,

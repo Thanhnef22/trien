@@ -105,7 +105,10 @@ class _SegmentScreenState extends State<SegmentScreen> {
     final here = await store.find(id) != null;
     if (!mounted) return;
     if (here) {
-      unawaited(Navigator.push(context, DetailScreen.route(id)));
+      await Navigator.push(context, DetailScreen.route(id));
+      // Buổi tập có thể vừa bị tắt xếp hạng hoặc bị xóa.
+      _timer?.cancel();
+      if (mounted) await _load();
     } else {
       tell(context, 'Buổi này chưa về máy. Hãy đồng bộ rồi thử lại.');
     }

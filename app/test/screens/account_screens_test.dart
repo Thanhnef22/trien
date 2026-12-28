@@ -54,7 +54,9 @@ void main() {
     await app.press('Xác minh');
     expect(find.textContaining('Mã không đúng'), findsOneWidget);
     await app.type('Mã 6 số', '123456');
-    await app.press('Xác minh');
+    // Phím xong trên bàn phím, không cần bấm nút.
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await app.settle();
     expect(app.account.state, AccountState.signedIn);
     expect(app.account.user!.displayName, 'Gió Đê');
     expect(find.byType(Shell), findsOneWidget);
