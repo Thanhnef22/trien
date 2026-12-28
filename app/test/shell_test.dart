@@ -18,11 +18,15 @@ void main() {
     return id;
   }
 
-  appTest('bốn tab và nút ghi', (tester, app) async {
+  appTest('bốn tab và nút ghi; Dữ liệu nằm trong Cài đặt', (tester, app) async {
     await app.open();
-    for (final tab in ['HÔM NAY', 'NHẬT KÝ', 'THÁNG', 'DỮ LIỆU']) {
+    expect(find.text('DỮ LIỆU'), findsNothing);
+    for (final tab in ['ĐOẠN ĐƯỜNG', 'NHẬT KÝ', 'THÁNG', 'HÔM NAY']) {
       await app.tap(find.text(tab));
     }
+    await app.tap(find.byTooltip('Cài đặt'));
+    expect(find.text('Chọn tệp GPX'), findsOneWidget);
+    await app.tap(find.byTooltip('Quay lại'));
     await app.tap(find.bySemanticsLabel('Ghi buổi tập mới'));
     expect(find.byType(RecordScreen), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -43,3 +43,14 @@ double distanceBetween(TrackPoint a, TrackPoint b) {
       lat * lat + cos(a.lat * toRadians) * cos(b.lat * toRadians) * lng * lng;
   return 2 * radius * asin(min(1, sqrt(h)));
 }
+
+/// Hướng đi thẳng từ [a] tới [b], độ tính từ hướng bắc theo chiều kim đồng hồ.
+double headingBetween(TrackPoint a, TrackPoint b) {
+  const toRadians = pi / 180;
+  final turn = (b.lng - a.lng) * toRadians;
+  final y = sin(turn) * cos(b.lat * toRadians);
+  final x =
+      cos(a.lat * toRadians) * sin(b.lat * toRadians) -
+      sin(a.lat * toRadians) * cos(b.lat * toRadians) * cos(turn);
+  return atan2(y, x) / toRadians;
+}

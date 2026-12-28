@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trien/screens/new_segment_screen.dart';
+import 'package:trien/screens/segment_screen.dart';
 import 'package:trien/widgets/controls.dart';
 import 'package:trien/widgets/profile_chart.dart';
 
@@ -70,7 +71,9 @@ void main() {
       'toM': 1100,
     });
     expect(app.server.segments, hasLength(1));
-    expect(find.text('Đã tạo đoạn đường.'), findsOneWidget);
+    // Mở luôn đoạn vừa tạo.
+    expect(find.byType(SegmentScreen), findsOneWidget);
+    expect(find.byType(NewSegmentScreen), findsNothing);
   });
 
   appTest('vùng riêng tư tô mờ, không chọn được', signedInAs: 'an', (
@@ -162,7 +165,7 @@ void main() {
     expect(canCreate(tester), isTrue);
     await app.tap(find.byType(PrimaryButton));
     expect(app.server.segments, hasLength(1));
-    expect(find.text('Đã tạo đoạn đường.'), findsOneWidget);
+    expect(find.byType(SegmentScreen), findsOneWidget);
   }, signedInAs: 'an');
 
   appTest('máy chủ từ chối khoảng thì nói lý do', signedInAs: 'an', (

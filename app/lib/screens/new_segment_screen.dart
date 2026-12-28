@@ -15,6 +15,7 @@ import '../widgets/figure.dart';
 import '../widgets/loaded.dart';
 import '../widgets/profile_chart.dart';
 import '../widgets/sky.dart';
+import 'segment_screen.dart';
 
 const _minLengthM = 300.0;
 const _maxLengthM = 20000.0;
@@ -155,7 +156,7 @@ class _FormState extends State<_Form> {
   Future<void> _create() async {
     setState(() => _busy = true);
     try {
-      await AppScope.of(context).workspace.segments!.create(
+      final segment = await AppScope.of(context).workspace.segments!.create(
         id: _id,
         activityId: widget.activityId,
         name: oneLine(_name.text),
@@ -163,8 +164,10 @@ class _FormState extends State<_Form> {
         toM: _range.toM,
       );
       if (!mounted) return;
-      tell(context, 'Đã tạo đoạn đường.');
-      await Navigator.maybePop(context);
+      Navigator.pushReplacement(
+        context,
+        SegmentScreen.route(segment.id),
+      ).ignore();
     } on Object catch (error) {
       if (mounted) tell(context, accountError(error));
     } finally {

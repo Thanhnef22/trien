@@ -33,6 +33,15 @@ void main() {
     expect(formatDay(DateTime(2026, 11, 30).toUtc()), 'Thứ Hai, 30/11');
   });
 
+  test('hướng đi', () {
+    expect(formatHeading(0), 'bắc');
+    expect(formatHeading(50), 'đông bắc');
+    expect(formatHeading(180), 'nam');
+    expect(formatHeading(-90), 'tây');
+    expect(formatHeading(350), 'bắc');
+    expect(formatDate(DateTime(2026, 12, 5)), '5/12/2026');
+  });
+
   test('mét có dấu ngăn hàng nghìn', () {
     expect(formatMetres(0), '0');
     expect(formatMetres(999.6), '1.000');

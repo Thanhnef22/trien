@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trien/screens/detail_screen.dart';
+import 'package:trien/screens/segment_screen.dart';
 
 import '../support/activities.dart';
+import '../support/fake_api.dart';
 import '../support/harness.dart';
 
 void main() {
@@ -77,6 +79,9 @@ void main() {
     expect(find.text('Đang tính thành tích'), findsNothing);
     expect(find.text('Dốc cầu'), findsOneWidget);
     expect(find.text('3:20'), findsOneWidget);
+    app.server.segments['doan-1'] = FakeApi.segment();
+    await app.tap(find.text('Dốc cầu'));
+    expect(find.byType(SegmentScreen), findsOneWidget);
   });
 
   appTest('không đi qua đoạn nào thì nói rõ', signedInAs: 'an', (

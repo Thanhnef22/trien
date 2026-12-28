@@ -35,6 +35,7 @@ class RecordingController extends ChangeNotifier {
   Future<void> _queue = Future.value();
   bool _disposed = false;
 
+  LocationSource get location => _source;
   RecordingPhase get phase => _phase;
   GpsSignal get signal => _signal;
   Sport? get sport => _track?.sport;

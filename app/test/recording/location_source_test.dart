@@ -18,6 +18,30 @@ class FakeGeolocator extends GeolocatorPlatform {
     return positions.stream;
   }
 
+  var permission = LocationPermission.whileInUse;
+  var enabled = true;
+  Position? now;
+  Position? last;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<LocationPermission> requestPermission() async => permission;
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => enabled;
+
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async => now ?? (throw TimeoutException('GPS'));
+
+  @override
+  Future<Position?> getLastKnownPosition({
+    bool forceLocationManager = false,
+  }) async => last;
+
   @override
   Stream<ServiceStatus> getServiceStatusStream() => status.stream;
 }
@@ -48,6 +72,37 @@ void main() {
     final settings = geolocator.requests.single! as AndroidSettings;
     expect(settings.forceLocationManager, isTrue);
     await subscription.cancel();
+  });
+
+  group('hỏi vị trí một lần', () {
+    Matcher unavailable(LocationProblem? problem) => throwsA(
+      isA<LocationUnavailable>().having((it) => it.problem, '', problem),
+    );
+    Future<TrackPoint> current() => const GeolocatorSource().current();
+
+    test('trả vị trí đang có', () async {
+      geolocator.now = position(21);
+      expect((await current()).lat, 21);
+    });
+
+    test('chờ quá lâu thì dùng vị trí gần nhất', () async {
+      geolocator.last = position(22);
+      expect((await current()).lat, 22);
+      geolocator.last = null;
+      await expectLater(current(), unavailable(null));
+    });
+
+    test('chưa có quyền hoặc vị trí đang tắt', () async {
+      geolocator.now = position(21);
+      geolocator.permission = LocationPermission.denied;
+      await expectLater(current(), unavailable(LocationProblem.denied));
+      geolocator.permission = LocationPermission.deniedForever;
+      await expectLater(current(), unavailable(LocationProblem.deniedForever));
+      geolocator
+        ..permission = LocationPermission.whileInUse
+        ..enabled = false;
+      await expectLater(current(), unavailable(LocationProblem.serviceOff));
+    });
   });
 
   test('tắt rồi bật vị trí thì tự nhận lại điểm', () async {
