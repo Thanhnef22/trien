@@ -11,6 +11,7 @@ import '../widgets/controls.dart';
 import '../widgets/segment_row.dart';
 import '../widgets/sky.dart';
 import 'account/login_screen.dart';
+import 'account/register_screen.dart';
 import 'segment_screen.dart';
 
 typedef _Found = ({TrackPoint here, List<SegmentSummary> segments});
@@ -127,6 +128,15 @@ class _SegmentsScreenState extends State<SegmentsScreen> {
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => const LoginScreen(),
+                        ),
+                      ),
+                    ),
+                    QuietButton(
+                      label: 'Tạo tài khoản',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const RegisterScreen(),
                         ),
                       ),
                     ),

@@ -84,6 +84,15 @@ void main() {
     expect(find.byType(SegmentScreen), findsOneWidget);
   });
 
+  appTest('chạm vào chữ Xếp hạng cũng bật', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    await open(app, await recordRun(app.store));
+    await app.tap(find.text('Xếp hạng'));
+    expect(toggle(tester).value, isTrue);
+  });
+
   appTest('không đi qua đoạn nào thì nói rõ', signedInAs: 'an', (
     tester,
     app,

@@ -52,7 +52,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
         'trong 10 phút. Không thấy thư thì hãy xem mục thư rác. Nếu email này '
         'đã có tài khoản, hãy quay lại và đăng nhập.',
     children: [
-      CodeField(_code),
+      CodeField(_code, onSubmitted: _verify),
       const SizedBox(height: 22),
       PrimaryButton(
         label: busy ? 'Đang gửi' : 'Xác minh',

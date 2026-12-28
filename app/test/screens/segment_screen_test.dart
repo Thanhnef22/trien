@@ -122,6 +122,28 @@ void main() {
     expect(find.byType(DetailScreen), findsOneWidget);
   });
 
+  appTest('quay về từ buổi tập thì tải lại bảng', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    final id = await recordRun(app.store);
+    await open(app, {
+      'leaderboard': [standing(1, name: 'Nguyễn An', isMe: true)],
+      'me': standing(1),
+      'myEfforts': [
+        {'activityId': id, 'elapsedS': 200, 'date': '2026-11-29'},
+      ],
+    });
+    await scrollTo(tester, app, find.text('29/11/2026'));
+    await app.tap(find.text('29/11/2026'));
+    // Người dùng tắt xếp hạng trong màn chi tiết.
+    app.server.segments['doan-1'] = FakeApi.segment();
+    await app.tap(find.byTooltip('Quay lại'));
+    expect(find.byType(DetailScreen), findsNothing);
+    expect(find.text('Nguyễn An (bạn)'), findsNothing);
+    expect(find.textContaining('Chưa có ai trên bảng'), findsOneWidget);
+  });
+
   appTest('đang tính thì tự cập nhật', signedInAs: 'an', (tester, app) async {
     await open(app, {'matching': true});
     await scrollTo(tester, app, find.text('Đang so với các buổi tập đã có'));

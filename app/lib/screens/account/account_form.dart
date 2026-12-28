@@ -164,14 +164,21 @@ class _PasswordFieldState extends State<PasswordField> {
 
 /// Mã 6 số gửi qua email.
 class CodeField extends StatelessWidget {
-  const CodeField(this.controller, {super.key});
+  const CodeField(this.controller, {this.onSubmitted, super.key});
 
   final TextEditingController controller;
+
+  /// Trống khi phía sau còn ô khác phải nhập.
+  final VoidCallback? onSubmitted;
 
   @override
   Widget build(BuildContext context) => TextFormField(
     controller: controller,
     keyboardType: TextInputType.number,
+    textInputAction: onSubmitted == null
+        ? TextInputAction.next
+        : TextInputAction.done,
+    onFieldSubmitted: (_) => onSubmitted?.call(),
     autofillHints: const [AutofillHints.oneTimeCode],
     inputFormatters: [
       FilteringTextInputFormatter.digitsOnly,
