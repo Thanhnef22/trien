@@ -48,7 +48,10 @@ export class TestApp {
     });
     setupApp(app);
     await app.init();
-    await app.get(PrismaService).user.deleteMany();
+    const prisma = app.get(PrismaService);
+    await prisma.user.deleteMany();
+    // Đoạn đường còn lại sau khi xóa tài khoản, nên phải xóa riêng.
+    await prisma.segment.deleteMany();
     return new TestApp(app, mail);
   }
 
@@ -70,7 +73,7 @@ export class TestApp {
 
   /** Gọi API với tư cách người giữ `token`. */
   call(
-    method: 'get' | 'put' | 'patch' | 'delete',
+    method: 'get' | 'put' | 'post' | 'patch' | 'delete',
     path: string,
     token: string,
     body?: object,
