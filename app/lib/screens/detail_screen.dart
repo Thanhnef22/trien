@@ -155,6 +155,12 @@ class _Detail extends StatelessWidget {
               Expanded(
                 child: Loaded<TrackSummary>(
                   source: () => Stream.fromFuture(store.summaryOf(activity.id)),
+                  failure: activity.trackSaved
+                      ? 'Không đọc được dữ liệu'
+                      : 'Chưa tải được đường đi',
+                  waiting: activity.trackSaved
+                      ? const SizedBox.shrink()
+                      : const Center(child: CircularProgressIndicator()),
                   builder: _body,
                 ),
               ),
@@ -299,6 +305,15 @@ class _Detail extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: TrienSpace.cardGap),
+              if (activity.uploadError != null) ...[
+                Panel(
+                  child: Text(
+                    'Buổi này không tải lên được nên chỉ có trên máy này.',
+                    style: TrienText.body.copyWith(color: colors.ink),
+                  ),
+                ),
+                const SizedBox(height: TrienSpace.cardGap),
+              ],
               if (summary.kept.isNotEmpty)
                 Panel(
                   child: Column(

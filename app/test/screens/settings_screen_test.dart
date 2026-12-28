@@ -155,6 +155,7 @@ void main() {
     'đăng xuất khi còn buổi chưa tải lên thì báo trước',
     signedInAs: 'an',
     (tester, app) async {
+      app.server.offline = true;
       await app.store.import(readGpx(utf8.encode(valid)), Sport.run);
       await app.open(home: const Scaffold(body: SettingsScreen()));
       await tapText(tester, app, 'Đăng xuất');
@@ -172,6 +173,25 @@ void main() {
       expect(app.account.state, AccountState.guest);
     },
   );
+
+  appTest('trạng thái đồng bộ và nút đồng bộ ngay', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    await app.open(home: const Scaffold(body: SettingsScreen()));
+    expect(find.text('Đã đồng bộ'), findsOneWidget);
+    app.server.offline = true;
+    await app.tap(find.text('Đồng bộ ngay'));
+    expect(find.textContaining('Chưa có mạng'), findsOneWidget);
+    app.server
+      ..offline = false
+      ..before = (_) async => FakeApi.error(500, 'internal_error');
+    await app.tap(find.text('Đồng bộ ngay'));
+    expect(find.textContaining('Máy chủ đang gặp sự cố'), findsOneWidget);
+    app.server.before = null;
+    await app.tap(find.text('Đồng bộ ngay'));
+    expect(find.text('Đã đồng bộ'), findsOneWidget);
+  });
 
   appTest('hộp xóa tài khoản nói đoạn đường còn lại', signedInAs: 'an', (
     tester,

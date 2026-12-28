@@ -50,9 +50,21 @@ class AccountController extends ChangeNotifier {
 
   late Workspace _workspace;
   AccountUser? _user;
+  int _guestActivities = 0;
+  bool _askAboutGuest = false;
 
   Workspace get workspace => _workspace;
   AccountUser? get user => _user;
+
+  /// Số buổi ghi khi chưa đăng nhập, còn nằm ngoài tài khoản này.
+  int get guestActivities => _guestActivities;
+
+  /// `true` đúng một lần sau khi đăng nhập, nếu có buổi của khách.
+  bool takeGuestQuestion() {
+    final ask = _askAboutGuest && _guestActivities > 0;
+    _askAboutGuest = false;
+    return ask;
+  }
 
   AccountState get state {
     final api = _api;
@@ -71,6 +83,30 @@ class AccountController extends ChangeNotifier {
       if (api.session?.user.id != _user?.id) await api.setSession(null);
     }
     _workspace = await _open(_user);
+    await _countGuestActivities();
+    _workspace.sync?.start();
+  }
+
+  Future<void> moveGuestActivities() async {
+    final guest = await _open(null);
+    try {
+      await guest.store.moveInto(_workspace.store);
+    } finally {
+      await guest.close();
+      await _countGuestActivities();
+      notifyListeners();
+    }
+  }
+
+  Future<void> _countGuestActivities() async {
+    _guestActivities = 0;
+    if (_user == null) return;
+    final guest = await _open(null);
+    try {
+      _guestActivities = await guest.store.finishedCount();
+    } finally {
+      await guest.close();
+    }
   }
 
   Future<void> register({
@@ -150,7 +186,9 @@ class AccountController extends ChangeNotifier {
         if (current.id != session.user.id) throw const OtherAccount();
         await _api!.setSession(session);
         await _remember(session.user);
-        return notifyListeners();
+        notifyListeners();
+        unawaited(_workspace.sync?.sync());
+        return;
       }
       // Người dùng có thể đã bắt đầu ghi trong lúc chờ máy chủ.
       _refuseWhileRecording();
@@ -162,6 +200,7 @@ class AccountController extends ChangeNotifier {
         await next.close();
         rethrow;
       }
+      _askAboutGuest = true;
       await _switchTo(next);
     } on Object {
       if (!identical(_api!.session, session)) _revoke(session);
@@ -179,8 +218,10 @@ class AccountController extends ChangeNotifier {
   }
 
   Future<void> _switchTo(Workspace next) async {
+    await _countGuestActivities();
     final old = _workspace;
     _workspace = next;
+    next.sync?.start();
     // Màn hình thôi đọc dữ liệu trước khi database đóng.
     notifyListeners();
     await old.close();

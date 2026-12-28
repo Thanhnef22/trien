@@ -7,6 +7,7 @@ import '../track/gpx.dart';
 import '../track/track_point.dart';
 import '../track/track_summary.dart';
 import 'database.dart';
+import 'track_json.dart';
 
 class Activity {
   const Activity({
@@ -79,12 +80,16 @@ String defaultName(Sport sport, DateTime startedAt) {
   return '$verb buổi $part';
 }
 
+/// Tải đường đi của một buổi tập từ máy chủ.
+typedef FetchTrack = Future<Map<String, dynamic>> Function(String id);
+
 class ActivityStore {
   /// [synced]: ghi lại mọi thay đổi để gửi lên máy chủ.
-  ActivityStore(this._db, {this.synced = false});
+  ActivityStore(this._db, {this.synced = false, this._fetchTrack});
 
   final AppDatabase _db;
   final bool synced;
+  final FetchTrack? _fetchTrack;
 
   /// Ném [StateError] nếu còn buổi chưa kết thúc.
   Future<String> start(Sport sport, DateTime now) => _db.transaction(() async {
@@ -129,6 +134,9 @@ class ActivityStore {
   Future<void> addPoint(String id, TrackPoint point) =>
       _db.into(_db.trackPoints).insert(_pointRow(id, point));
 
+  Future<int> finishedCount() =>
+      _db.activities.count(where: (row) => row.finished).getSingle();
+
   /// Đang tập thì chặng cuối dừng ở [now]; đang nghỉ thì buổi tập đã dừng từ
   /// lúc bắt đầu nghỉ.
   Future<void> finish(String id, DateTime now) => _db.transaction(() async {
@@ -138,7 +146,7 @@ class ActivityStore {
     final row = await (_db.select(
       _db.activities,
     )..where((row) => row.id.equals(id))).getSingle();
-    final summary = TrackSummary.of(await pointsOf(id), row.sport);
+    final summary = TrackSummary.of(await _pointsOf(id), row.sport);
     await (_db.update(_db.activities)..where((row) => row.id.equals(id))).write(
       ActivitiesCompanion(
         finished: const Value(true),
@@ -156,7 +164,7 @@ class ActivityStore {
   Future<OpenActivity?> recoverOpen() => _db.transaction(() async {
     final row = await _openRow();
     if (row == null) return null;
-    final points = await pointsOf(row.id);
+    final points = await _pointsOf(row.id);
     final last = (await _legsOf(row.id)).last;
     if (last.endedAt == null) {
       final seen = points.isNotEmpty && points.last.leg == last.leg
@@ -180,6 +188,7 @@ class ActivityStore {
           .map(_activity)
           .watch();
 
+  /// Tải đường đi về máy nếu chưa có, rồi tính số liệu.
   Future<TrackSummary> summaryOf(String id) async {
     final row = await (_db.select(
       _db.activities,
@@ -187,7 +196,22 @@ class ActivityStore {
     return TrackSummary.of(await pointsOf(id), row.sport);
   }
 
-  Future<List<TrackPoint>> pointsOf(String id) =>
+  /// Tải đường đi về máy nếu chưa có.
+  Future<List<TrackPoint>> pointsOf(String id) async {
+    if (await find(id) case Activity(trackSaved: false)) {
+      final (legs, points) = trackFromJson(id, await _fetchTrack!(id));
+      await _db.transaction(() async {
+        // Màn hình khác có thể đã tải xong, hoặc buổi vừa bị xóa.
+        if (await find(id) case Activity(trackSaved: false)) {
+          await _insertTrack(id, legs, points);
+          await _write(id, const ActivitiesCompanion(trackSaved: Value(true)));
+        }
+      });
+    }
+    return _pointsOf(id);
+  }
+
+  Future<List<TrackPoint>> _pointsOf(String id) =>
       (_db.select(_db.trackPoints)
             ..where((row) => row.activityId.equals(id))
             ..orderBy([(row) => OrderingTerm.asc(row.id)]))
@@ -221,11 +245,13 @@ class ActivityStore {
 
   Future<void> _edit(String id, ChangeKind kind, ActivitiesCompanion changes) =>
       _db.transaction(() async {
-        await (_db.update(
-          _db.activities,
-        )..where((row) => row.id.equals(id))).write(changes);
+        await _write(id, changes);
         await _queue(id, kind);
       });
+
+  Future<int> _write(String id, ActivitiesCompanion changes) => (_db.update(
+    _db.activities,
+  )..where((row) => row.id.equals(id))).write(changes);
 
   /// Điểm và chặng bị xóa theo khóa ngoại.
   Future<void> delete(String id) => _db.transaction(() async {
@@ -306,15 +332,105 @@ class ActivityStore {
                 imported: true,
               ),
             );
-        await _db.batch((batch) {
-          batch.insertAll(_db.legs, legs.values);
-          batch.insertAll(_db.trackPoints, [
-            for (final point in points) _pointRow(id, point),
-          ]);
-        });
+        await _insertTrack(id, legs.values, points);
         await _queue(id, ChangeKind.create);
         return id;
       });
+
+  Future<void> _insertTrack(
+    String id,
+    Iterable<LegRow> legs,
+    List<TrackPoint> points,
+  ) => _db.batch((batch) {
+    batch.insertAll(_db.legs, legs);
+    batch.insertAll(_db.trackPoints, [
+      for (final point in points) _pointRow(id, point),
+    ]);
+  });
+
+  /// Chuyển mọi buổi đã xong sang [target], giữ nguyên id. Lưu ở đích xong mới
+  /// xóa ở đây, nên dừng giữa chừng không mất buổi nào. Trả số buổi đã chuyển.
+  Future<int> moveInto(ActivityStore target) async {
+    final rows = await (_db.select(
+      _db.activities,
+    )..where((row) => row.finished)).get();
+    for (final row in rows) {
+      final legs = await _legsOf(row.id);
+      final points = await _pointsOf(row.id);
+      await target._db.transaction(() async {
+        if (await target.find(row.id) != null) return;
+        await target._db.into(target._db.activities).insert(row);
+        await target._insertTrack(row.id, legs, points);
+        await target._queue(row.id, ChangeKind.create);
+      });
+      await delete(row.id);
+    }
+    return rows.length;
+  }
+
+  Future<Activity?> find(String id) => (_db.select(
+    _db.activities,
+  )..where((row) => row.id.equals(id))).map(_activity).getSingleOrNull();
+
+  Future<Map<String, dynamic>> trackJson(String id) async =>
+      trackToJson(await _legsOf(id), await _pointsOf(id));
+
+  /// Máy chủ không nhận buổi này, nên các thay đổi khác của nó cũng thôi gửi.
+  Future<void> markRejected(String id, String code) async {
+    await _write(id, ActivitiesCompanion(uploadError: Value(code)));
+    await (_db.delete(_db.outbox)..where(
+          (row) =>
+              row.activityId.equals(id) &
+              row.kind.equalsValue(ChangeKind.delete).not(),
+        ))
+        .go();
+  }
+
+  /// Chép bản ghi của máy chủ về, trừ phần còn thay đổi chưa gửi trên máy này.
+  Future<void> applyRecord(Map<String, dynamic> record) async {
+    final id = record['id'] as String;
+    if (record['deletedAt'] != null) {
+      await (_db.delete(
+        _db.activities,
+      )..where((row) => row.id.equals(id))).go();
+      await (_db.delete(
+        _db.outbox,
+      )..where((row) => row.activityId.equals(id))).go();
+      return;
+    }
+    final pending = await (_db.select(
+      _db.outbox,
+    )..where((row) => row.activityId.equals(id))).map((row) => row.kind).get();
+    if (pending.contains(ChangeKind.delete)) return;
+    int time(String key) =>
+        DateTime.parse(record[key] as String).millisecondsSinceEpoch;
+    final row = ActivitiesCompanion.insert(
+      id: id,
+      sport: Sport.values.byName(record['sport'] as String),
+      name: record['name'] as String,
+      startedAt: time('startedAt'),
+      endedAt: Value(time('endedAt')),
+      finished: true,
+      distanceM: (record['distanceM'] as num).toDouble(),
+      ascentM: (record['ascentM'] as num).toDouble(),
+      movingMs: record['movingMs'] as int,
+      imported: record['imported'] as bool,
+      ranked: Value(record['ranked'] as bool),
+      uploadError: const Value(null),
+    );
+    final updated = await _write(
+      id,
+      row.copyWith(
+        name: pending.contains(ChangeKind.rename) ? const Value.absent() : null,
+        ranked: pending.contains(ChangeKind.rank) ? const Value.absent() : null,
+      ),
+    );
+    if (updated == 0) {
+      await _db
+          .into(_db.activities)
+          .insert(row.copyWith(trackSaved: const Value(false)));
+    }
+  }
 
   /// Cùng một buổi khi có điểm ở đúng thời điểm đầu và cuối, tính đến mili
   /// giây. Không so số điểm: tệp xuất ra đã bỏ các điểm có sai số lớn.

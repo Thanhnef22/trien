@@ -27,8 +27,12 @@ void main() {
     final controller = AccountController(
       await SharedPreferences.getInstance(),
       api,
-      open: (user) =>
-          Workspace.open(user: user, source: FakeSource(), folder: folder),
+      open: (user) => Workspace.open(
+        user: user,
+        api: api,
+        source: FakeSource(),
+        folder: folder,
+      ),
       deleteDatabase: (id) => AppDatabase.deleteFor(id, folder: folder),
     );
     await controller.restore();
@@ -180,9 +184,11 @@ void main() {
     expect(exists('an'), isFalse);
 
     await signIn();
+    server.offline = true;
     await save('Chưa gửi');
     await account.signOut();
     expect(exists('an'), isTrue);
+    server.offline = false;
     await signIn();
     expect(await names(), ['Chưa gửi']);
   });
@@ -215,6 +221,37 @@ void main() {
     await account.workspace.close();
     account = await open(server.client());
     expect(account.user!.displayName, 'An Triền');
+  });
+
+  test('đăng nhập xong thì hỏi chuyển buổi của khách, chuyển được', () async {
+    await save('Của khách');
+    await signIn();
+    expect(account.guestActivities, 1);
+    expect(account.takeGuestQuestion(), isTrue);
+    expect(account.takeGuestQuestion(), isFalse);
+
+    // Để sau: mở lại app vẫn chuyển được, nhưng không hỏi lại.
+    await account.workspace.close();
+    account = await open(server.client());
+    expect(account.guestActivities, 1);
+    expect(account.takeGuestQuestion(), isFalse);
+    await account.moveGuestActivities();
+    expect(account.guestActivities, 0);
+    expect(await names(), ['Của khách']);
+    await account.signOut();
+    expect(await names(), isEmpty);
+  });
+
+  test('đăng nhập lại thì gửi tiếp buổi còn chờ', () async {
+    await signIn();
+    server.endSession();
+    await save('Còn chờ');
+    await account.workspace.sync!.sync();
+    expect(account.state, AccountState.needsLogin);
+    expect(server.activities, isEmpty);
+    await signIn();
+    await account.workspace.sync!.sync();
+    expect(server.activities, hasLength(1));
   });
 
   test('bản không có máy chủ chỉ có khách', () async {

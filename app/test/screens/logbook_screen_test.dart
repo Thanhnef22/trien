@@ -95,4 +95,14 @@ void main() {
     await app.open(home: screen, textScale: 1.3);
     expect(tester.takeException(), isNull);
   });
+
+  appTest('Nhật ký không tự tải đường đi', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    await app.fromServer('Dốc cầu');
+    await app.open(home: Scaffold(body: LogbookScreen()));
+    expect(find.text('Dốc cầu'), findsOneWidget);
+    expect(app.server.log.where((line) => line.endsWith('track')), isEmpty);
+  });
 }

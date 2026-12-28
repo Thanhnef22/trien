@@ -15,6 +15,13 @@ class FakeApi {
   final names = {'an': 'Nguyễn An', 'binh': 'Trần Bình'};
   bool offline = false;
   int tokens = 0;
+
+  /// Buổi tập trên máy chủ, gồm cả dấu xóa, và đường đi của chúng.
+  final activities = <String, Map<String, dynamic>>{};
+  final tracks = <String, Map<String, dynamic>>{};
+  int _revision = 0;
+  String? _rejectNextPut;
+  bool _loseNextResponse = false;
   final validAccess = <String>{};
   final validRefresh = <String>{};
 
@@ -43,6 +50,11 @@ class FakeApi {
     );
   }
 
+  void rejectNextPut(String code) => _rejectNextPut = code;
+
+  /// Máy chủ làm xong nhưng app không nhận được trả lời.
+  void loseNextResponse() => _loseNextResponse = true;
+
   /// Phiên bị hủy từ máy khác, như khi đổi mật khẩu.
   void endSession() {
     validAccess.clear();
@@ -52,7 +64,13 @@ class FakeApi {
   Future<http.Response> _handle(http.Request request) async {
     if (offline) throw const SocketException('offline');
     log.add('${request.method} ${request.url.path.substring(3)}');
-    return await before?.call(request) ?? _answer(request);
+    if (await before?.call(request) case final response?) return response;
+    final response = _answer(request);
+    if (_loseNextResponse) {
+      _loseNextResponse = false;
+      throw const SocketException('lost');
+    }
+    return response;
   }
 
   http.Response _answer(http.Request request) {
@@ -66,7 +84,69 @@ class FakeApi {
     if (path.first == 'auth') return _auth(path[1], body);
     final token = request.headers['authorization']?.substring(7);
     if (!validAccess.contains(token)) return error(401, 'unauthorized');
-    return _me(request.method, body);
+    return switch (path) {
+      ['sync'] => _sync(int.parse(request.url.queryParameters['since']!)),
+      ['activities', final id] => _activity(request.method, id, body),
+      ['activities', final id, 'track'] =>
+        tracks[id] == null ? error(404, 'not_found') : json(tracks[id]!),
+      _ => _me(request.method, body),
+    };
+  }
+
+  http.Response _sync(int since) {
+    final changed =
+        activities.values
+            .where((activity) => activity['revision'] as int > since)
+            .toList()
+          ..sort((a, b) => (a['revision'] as int) - (b['revision'] as int));
+    return json({
+      'activities': changed.take(2).toList(),
+      'revision': changed.isEmpty
+          ? since
+          : changed.take(2).last['revision'] as int,
+      'hasMore': changed.length > 2,
+    });
+  }
+
+  http.Response _activity(String method, String id, Map<String, dynamic> body) {
+    final current = activities[id];
+    if (current?['deletedAt'] != null) {
+      return method == 'DELETE'
+          ? http.Response('', 204)
+          : json({'code': 'record_deleted', 'current': current}, 409);
+    }
+    if (method == 'PUT') {
+      if (_rejectNextPut case final code?) {
+        _rejectNextPut = null;
+        return error(400, code);
+      }
+      if (current != null) return json(current);
+      final legs = (body['legs'] as List).cast<List<dynamic>>();
+      String time(Object? ms) => DateTime.fromMillisecondsSinceEpoch(
+        ms! as int,
+        isUtc: true,
+      ).toIso8601String();
+      tracks[id] = {'legs': legs, 'points': body['points']};
+      return json(
+        activities[id] = {
+          'id': id,
+          for (final key in ['sport', 'name', 'ascentM', 'imported', 'ranked'])
+            key: body[key],
+          'startedAt': time(legs.first[0]),
+          'endedAt': time(legs.last[1]),
+          'distanceM': 1234.5,
+          'movingMs': 300000,
+          'revision': ++_revision,
+          'deletedAt': null,
+        },
+      );
+    }
+    if (current == null) return error(404, 'not_found');
+    current['revision'] = ++_revision;
+    if (method == 'PATCH') return json(current..addAll(body));
+    current['deletedAt'] = '2026-12-01T00:00:00.000Z';
+    tracks.remove(id);
+    return http.Response('', 204);
   }
 
   http.Response _me(String method, Map<String, dynamic> body) {
