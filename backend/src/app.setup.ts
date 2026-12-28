@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type { NextFunction, Request, Response } from 'express';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { ApiErrorFilter } from './common/api-error.filter';
 import { validationPipe } from './common/validation.pipe';
@@ -18,6 +18,8 @@ export function setupApp(app: NestExpressApplication): void {
     response.setHeader('cache-control', 'no-store');
     next();
   });
+  // Phải đứng trước bộ đọc chung. Giới hạn tính sau khi giải nén.
+  app.use('/v1/activities', json({ limit: '10mb' }));
   app.useBodyParser('json', { limit: '100kb' });
   app.useGlobalPipes(validationPipe);
   app.useGlobalFilters(new ApiErrorFilter());
