@@ -30,6 +30,15 @@ class Activities extends Table {
   IntColumn get movingMs => integer()();
   BoolColumn get imported => boolean()();
 
+  /// Chủ buổi tập cho phép tính xếp hạng.
+  BoolColumn get ranked => boolean().withDefault(const Constant(false))();
+
+  /// `false` khi buổi tập từ máy khác và chưa tải đường đi về máy này.
+  BoolColumn get trackSaved => boolean().withDefault(const Constant(true))();
+
+  /// Mã lỗi khi máy chủ từ chối buổi tập; buổi vẫn còn trên máy này.
+  TextColumn get uploadError => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -63,7 +72,28 @@ class TrackPoints extends Table {
   IntColumn get recordedAt => integer()();
 }
 
-@DriftDatabase(tables: [Activities, Legs, TrackPoints])
+enum ChangeKind { create, rename, rank, delete }
+
+/// Thay đổi chưa gửi lên máy chủ. Không lưu nội dung: lúc gửi mới đọc buổi tập,
+/// nên luôn gửi giá trị mới nhất. Không có khóa ngoại vì buổi có thể đã bị xóa.
+@DataClassName('OutboxRow')
+class Outbox extends Table {
+  IntColumn get seq => integer().autoIncrement()();
+  TextColumn get activityId => text()();
+  TextColumn get kind => textEnum<ChangeKind>()();
+}
+
+/// Mốc đồng bộ đã nhận; chỉ có một dòng.
+@DataClassName('SyncCursorRow')
+class SyncCursor extends Table {
+  IntColumn get id => integer()();
+  IntColumn get revision => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Activities, Legs, TrackPoints, Outbox, SyncCursor])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -75,10 +105,19 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(activities, activities.ranked);
+        await m.addColumn(activities, activities.trackSaved);
+        await m.addColumn(activities, activities.uploadError);
+        await m.createTable(outbox);
+        await m.createTable(syncCursor);
+      }
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }

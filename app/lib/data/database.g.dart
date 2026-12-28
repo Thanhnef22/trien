@@ -119,6 +119,45 @@ class $ActivitiesTable extends Activities
       'CHECK ("imported" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _rankedMeta = const VerificationMeta('ranked');
+  @override
+  late final GeneratedColumn<bool> ranked = GeneratedColumn<bool>(
+    'ranked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ranked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _trackSavedMeta = const VerificationMeta(
+    'trackSaved',
+  );
+  @override
+  late final GeneratedColumn<bool> trackSaved = GeneratedColumn<bool>(
+    'track_saved',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("track_saved" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _uploadErrorMeta = const VerificationMeta(
+    'uploadError',
+  );
+  @override
+  late final GeneratedColumn<String> uploadError = GeneratedColumn<String>(
+    'upload_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -131,6 +170,9 @@ class $ActivitiesTable extends Activities
     ascentM,
     movingMs,
     imported,
+    ranked,
+    trackSaved,
+    uploadError,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -211,6 +253,27 @@ class $ActivitiesTable extends Activities
     } else if (isInserting) {
       context.missing(_importedMeta);
     }
+    if (data.containsKey('ranked')) {
+      context.handle(
+        _rankedMeta,
+        ranked.isAcceptableOrUnknown(data['ranked']!, _rankedMeta),
+      );
+    }
+    if (data.containsKey('track_saved')) {
+      context.handle(
+        _trackSavedMeta,
+        trackSaved.isAcceptableOrUnknown(data['track_saved']!, _trackSavedMeta),
+      );
+    }
+    if (data.containsKey('upload_error')) {
+      context.handle(
+        _uploadErrorMeta,
+        uploadError.isAcceptableOrUnknown(
+          data['upload_error']!,
+          _uploadErrorMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -262,6 +325,18 @@ class $ActivitiesTable extends Activities
         DriftSqlType.bool,
         data['${effectivePrefix}imported'],
       )!,
+      ranked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ranked'],
+      )!,
+      trackSaved: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}track_saved'],
+      )!,
+      uploadError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}upload_error'],
+      ),
     );
   }
 
@@ -287,6 +362,15 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
   final double ascentM;
   final int movingMs;
   final bool imported;
+
+  /// Chủ buổi tập cho phép tính xếp hạng.
+  final bool ranked;
+
+  /// `false` khi buổi tập từ máy khác và chưa tải đường đi về máy này.
+  final bool trackSaved;
+
+  /// Mã lỗi khi máy chủ từ chối buổi tập; buổi vẫn còn trên máy này.
+  final String? uploadError;
   const ActivityRow({
     required this.id,
     required this.sport,
@@ -298,6 +382,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     required this.ascentM,
     required this.movingMs,
     required this.imported,
+    required this.ranked,
+    required this.trackSaved,
+    this.uploadError,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -318,6 +405,11 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     map['ascent_m'] = Variable<double>(ascentM);
     map['moving_ms'] = Variable<int>(movingMs);
     map['imported'] = Variable<bool>(imported);
+    map['ranked'] = Variable<bool>(ranked);
+    map['track_saved'] = Variable<bool>(trackSaved);
+    if (!nullToAbsent || uploadError != null) {
+      map['upload_error'] = Variable<String>(uploadError);
+    }
     return map;
   }
 
@@ -335,6 +427,11 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       ascentM: Value(ascentM),
       movingMs: Value(movingMs),
       imported: Value(imported),
+      ranked: Value(ranked),
+      trackSaved: Value(trackSaved),
+      uploadError: uploadError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(uploadError),
     );
   }
 
@@ -356,6 +453,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       ascentM: serializer.fromJson<double>(json['ascentM']),
       movingMs: serializer.fromJson<int>(json['movingMs']),
       imported: serializer.fromJson<bool>(json['imported']),
+      ranked: serializer.fromJson<bool>(json['ranked']),
+      trackSaved: serializer.fromJson<bool>(json['trackSaved']),
+      uploadError: serializer.fromJson<String?>(json['uploadError']),
     );
   }
   @override
@@ -374,6 +474,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       'ascentM': serializer.toJson<double>(ascentM),
       'movingMs': serializer.toJson<int>(movingMs),
       'imported': serializer.toJson<bool>(imported),
+      'ranked': serializer.toJson<bool>(ranked),
+      'trackSaved': serializer.toJson<bool>(trackSaved),
+      'uploadError': serializer.toJson<String?>(uploadError),
     };
   }
 
@@ -388,6 +491,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     double? ascentM,
     int? movingMs,
     bool? imported,
+    bool? ranked,
+    bool? trackSaved,
+    Value<String?> uploadError = const Value.absent(),
   }) => ActivityRow(
     id: id ?? this.id,
     sport: sport ?? this.sport,
@@ -399,6 +505,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     ascentM: ascentM ?? this.ascentM,
     movingMs: movingMs ?? this.movingMs,
     imported: imported ?? this.imported,
+    ranked: ranked ?? this.ranked,
+    trackSaved: trackSaved ?? this.trackSaved,
+    uploadError: uploadError.present ? uploadError.value : this.uploadError,
   );
   ActivityRow copyWithCompanion(ActivitiesCompanion data) {
     return ActivityRow(
@@ -412,6 +521,13 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
       ascentM: data.ascentM.present ? data.ascentM.value : this.ascentM,
       movingMs: data.movingMs.present ? data.movingMs.value : this.movingMs,
       imported: data.imported.present ? data.imported.value : this.imported,
+      ranked: data.ranked.present ? data.ranked.value : this.ranked,
+      trackSaved: data.trackSaved.present
+          ? data.trackSaved.value
+          : this.trackSaved,
+      uploadError: data.uploadError.present
+          ? data.uploadError.value
+          : this.uploadError,
     );
   }
 
@@ -427,7 +543,10 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           ..write('distanceM: $distanceM, ')
           ..write('ascentM: $ascentM, ')
           ..write('movingMs: $movingMs, ')
-          ..write('imported: $imported')
+          ..write('imported: $imported, ')
+          ..write('ranked: $ranked, ')
+          ..write('trackSaved: $trackSaved, ')
+          ..write('uploadError: $uploadError')
           ..write(')'))
         .toString();
   }
@@ -444,6 +563,9 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
     ascentM,
     movingMs,
     imported,
+    ranked,
+    trackSaved,
+    uploadError,
   );
   @override
   bool operator ==(Object other) =>
@@ -458,7 +580,10 @@ class ActivityRow extends DataClass implements Insertable<ActivityRow> {
           other.distanceM == this.distanceM &&
           other.ascentM == this.ascentM &&
           other.movingMs == this.movingMs &&
-          other.imported == this.imported);
+          other.imported == this.imported &&
+          other.ranked == this.ranked &&
+          other.trackSaved == this.trackSaved &&
+          other.uploadError == this.uploadError);
 }
 
 class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
@@ -472,6 +597,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
   final Value<double> ascentM;
   final Value<int> movingMs;
   final Value<bool> imported;
+  final Value<bool> ranked;
+  final Value<bool> trackSaved;
+  final Value<String?> uploadError;
   final Value<int> rowid;
   const ActivitiesCompanion({
     this.id = const Value.absent(),
@@ -484,6 +612,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     this.ascentM = const Value.absent(),
     this.movingMs = const Value.absent(),
     this.imported = const Value.absent(),
+    this.ranked = const Value.absent(),
+    this.trackSaved = const Value.absent(),
+    this.uploadError = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ActivitiesCompanion.insert({
@@ -497,6 +628,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     required double ascentM,
     required int movingMs,
     required bool imported,
+    this.ranked = const Value.absent(),
+    this.trackSaved = const Value.absent(),
+    this.uploadError = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sport = Value(sport),
@@ -518,6 +652,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     Expression<double>? ascentM,
     Expression<int>? movingMs,
     Expression<bool>? imported,
+    Expression<bool>? ranked,
+    Expression<bool>? trackSaved,
+    Expression<String>? uploadError,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -531,6 +668,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
       if (ascentM != null) 'ascent_m': ascentM,
       if (movingMs != null) 'moving_ms': movingMs,
       if (imported != null) 'imported': imported,
+      if (ranked != null) 'ranked': ranked,
+      if (trackSaved != null) 'track_saved': trackSaved,
+      if (uploadError != null) 'upload_error': uploadError,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -546,6 +686,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     Value<double>? ascentM,
     Value<int>? movingMs,
     Value<bool>? imported,
+    Value<bool>? ranked,
+    Value<bool>? trackSaved,
+    Value<String?>? uploadError,
     Value<int>? rowid,
   }) {
     return ActivitiesCompanion(
@@ -559,6 +702,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
       ascentM: ascentM ?? this.ascentM,
       movingMs: movingMs ?? this.movingMs,
       imported: imported ?? this.imported,
+      ranked: ranked ?? this.ranked,
+      trackSaved: trackSaved ?? this.trackSaved,
+      uploadError: uploadError ?? this.uploadError,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -598,6 +744,15 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
     if (imported.present) {
       map['imported'] = Variable<bool>(imported.value);
     }
+    if (ranked.present) {
+      map['ranked'] = Variable<bool>(ranked.value);
+    }
+    if (trackSaved.present) {
+      map['track_saved'] = Variable<bool>(trackSaved.value);
+    }
+    if (uploadError.present) {
+      map['upload_error'] = Variable<String>(uploadError.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -617,6 +772,9 @@ class ActivitiesCompanion extends UpdateCompanion<ActivityRow> {
           ..write('ascentM: $ascentM, ')
           ..write('movingMs: $movingMs, ')
           ..write('imported: $imported, ')
+          ..write('ranked: $ranked, ')
+          ..write('trackSaved: $trackSaved, ')
+          ..write('uploadError: $uploadError, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1445,12 +1603,462 @@ class TrackPointsCompanion extends UpdateCompanion<TrackPointRow> {
   }
 }
 
+class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ChangeKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ChangeKind>($OutboxTable.$converterkind);
+  @override
+  List<GeneratedColumn> get $columns => [seq, activityId, kind];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activityIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  OutboxRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxRow(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      )!,
+      kind: $OutboxTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $OutboxTable createAlias(String alias) {
+    return $OutboxTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ChangeKind, String, String> $converterkind =
+      const EnumNameConverter<ChangeKind>(ChangeKind.values);
+}
+
+class OutboxRow extends DataClass implements Insertable<OutboxRow> {
+  final int seq;
+  final String activityId;
+  final ChangeKind kind;
+  const OutboxRow({
+    required this.seq,
+    required this.activityId,
+    required this.kind,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['activity_id'] = Variable<String>(activityId);
+    {
+      map['kind'] = Variable<String>($OutboxTable.$converterkind.toSql(kind));
+    }
+    return map;
+  }
+
+  OutboxCompanion toCompanion(bool nullToAbsent) {
+    return OutboxCompanion(
+      seq: Value(seq),
+      activityId: Value(activityId),
+      kind: Value(kind),
+    );
+  }
+
+  factory OutboxRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxRow(
+      seq: serializer.fromJson<int>(json['seq']),
+      activityId: serializer.fromJson<String>(json['activityId']),
+      kind: $OutboxTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'activityId': serializer.toJson<String>(activityId),
+      'kind': serializer.toJson<String>(
+        $OutboxTable.$converterkind.toJson(kind),
+      ),
+    };
+  }
+
+  OutboxRow copyWith({int? seq, String? activityId, ChangeKind? kind}) =>
+      OutboxRow(
+        seq: seq ?? this.seq,
+        activityId: activityId ?? this.activityId,
+        kind: kind ?? this.kind,
+      );
+  OutboxRow copyWithCompanion(OutboxCompanion data) {
+    return OutboxRow(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxRow(')
+          ..write('seq: $seq, ')
+          ..write('activityId: $activityId, ')
+          ..write('kind: $kind')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(seq, activityId, kind);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxRow &&
+          other.seq == this.seq &&
+          other.activityId == this.activityId &&
+          other.kind == this.kind);
+}
+
+class OutboxCompanion extends UpdateCompanion<OutboxRow> {
+  final Value<int> seq;
+  final Value<String> activityId;
+  final Value<ChangeKind> kind;
+  const OutboxCompanion({
+    this.seq = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.kind = const Value.absent(),
+  });
+  OutboxCompanion.insert({
+    this.seq = const Value.absent(),
+    required String activityId,
+    required ChangeKind kind,
+  }) : activityId = Value(activityId),
+       kind = Value(kind);
+  static Insertable<OutboxRow> custom({
+    Expression<int>? seq,
+    Expression<String>? activityId,
+    Expression<String>? kind,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (activityId != null) 'activity_id': activityId,
+      if (kind != null) 'kind': kind,
+    });
+  }
+
+  OutboxCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? activityId,
+    Value<ChangeKind>? kind,
+  }) {
+    return OutboxCompanion(
+      seq: seq ?? this.seq,
+      activityId: activityId ?? this.activityId,
+      kind: kind ?? this.kind,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $OutboxTable.$converterkind.toSql(kind.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxCompanion(')
+          ..write('seq: $seq, ')
+          ..write('activityId: $activityId, ')
+          ..write('kind: $kind')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncCursorTable extends SyncCursor
+    with TableInfo<$SyncCursorTable, SyncCursorRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncCursorTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, revision];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_cursor';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncCursorRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncCursorRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncCursorRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncCursorTable createAlias(String alias) {
+    return $SyncCursorTable(attachedDatabase, alias);
+  }
+}
+
+class SyncCursorRow extends DataClass implements Insertable<SyncCursorRow> {
+  final int id;
+  final int revision;
+  const SyncCursorRow({required this.id, required this.revision});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['revision'] = Variable<int>(revision);
+    return map;
+  }
+
+  SyncCursorCompanion toCompanion(bool nullToAbsent) {
+    return SyncCursorCompanion(id: Value(id), revision: Value(revision));
+  }
+
+  factory SyncCursorRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncCursorRow(
+      id: serializer.fromJson<int>(json['id']),
+      revision: serializer.fromJson<int>(json['revision']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'revision': serializer.toJson<int>(revision),
+    };
+  }
+
+  SyncCursorRow copyWith({int? id, int? revision}) =>
+      SyncCursorRow(id: id ?? this.id, revision: revision ?? this.revision);
+  SyncCursorRow copyWithCompanion(SyncCursorCompanion data) {
+    return SyncCursorRow(
+      id: data.id.present ? data.id.value : this.id,
+      revision: data.revision.present ? data.revision.value : this.revision,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncCursorRow(')
+          ..write('id: $id, ')
+          ..write('revision: $revision')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, revision);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncCursorRow &&
+          other.id == this.id &&
+          other.revision == this.revision);
+}
+
+class SyncCursorCompanion extends UpdateCompanion<SyncCursorRow> {
+  final Value<int> id;
+  final Value<int> revision;
+  const SyncCursorCompanion({
+    this.id = const Value.absent(),
+    this.revision = const Value.absent(),
+  });
+  SyncCursorCompanion.insert({
+    this.id = const Value.absent(),
+    required int revision,
+  }) : revision = Value(revision);
+  static Insertable<SyncCursorRow> custom({
+    Expression<int>? id,
+    Expression<int>? revision,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (revision != null) 'revision': revision,
+    });
+  }
+
+  SyncCursorCompanion copyWith({Value<int>? id, Value<int>? revision}) {
+    return SyncCursorCompanion(
+      id: id ?? this.id,
+      revision: revision ?? this.revision,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncCursorCompanion(')
+          ..write('id: $id, ')
+          ..write('revision: $revision')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ActivitiesTable activities = $ActivitiesTable(this);
   late final $LegsTable legs = $LegsTable(this);
   late final $TrackPointsTable trackPoints = $TrackPointsTable(this);
+  late final $OutboxTable outbox = $OutboxTable(this);
+  late final $SyncCursorTable syncCursor = $SyncCursorTable(this);
   late final Index oneOpenActivity = Index(
     'one_open_activity',
     'CREATE UNIQUE INDEX one_open_activity ON activities (finished) WHERE finished = 0',
@@ -1471,6 +2079,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     activities,
     legs,
     trackPoints,
+    outbox,
+    syncCursor,
     oneOpenActivity,
     activitiesByStart,
     trackPointsByActivity,
@@ -1505,6 +2115,9 @@ typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
   required double ascentM,
   required int movingMs,
   required bool imported,
+  Value<bool> ranked,
+  Value<bool> trackSaved,
+  Value<String?> uploadError,
   Value<int> rowid,
 });
 typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
@@ -1518,6 +2131,9 @@ typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
   Value<double> ascentM,
   Value<int> movingMs,
   Value<bool> imported,
+  Value<bool> ranked,
+  Value<bool> trackSaved,
+  Value<String?> uploadError,
   Value<int> rowid,
 });
 
@@ -1620,6 +2236,21 @@ class $$ActivitiesTableFilterComposer
 
   ColumnFilters<bool> get imported => $composableBuilder(
     column: $table.imported,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ranked => $composableBuilder(
+    column: $table.ranked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get trackSaved => $composableBuilder(
+    column: $table.trackSaved,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uploadError => $composableBuilder(
+    column: $table.uploadError,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1732,6 +2363,21 @@ class $$ActivitiesTableOrderingComposer
     column: $table.imported,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get ranked => $composableBuilder(
+    column: $table.ranked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get trackSaved => $composableBuilder(
+    column: $table.trackSaved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uploadError => $composableBuilder(
+    column: $table.uploadError,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ActivitiesTableAnnotationComposer
@@ -1772,6 +2418,19 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumn<bool> get imported =>
       $composableBuilder(column: $table.imported, builder: (column) => column);
+
+  GeneratedColumn<bool> get ranked =>
+      $composableBuilder(column: $table.ranked, builder: (column) => column);
+
+  GeneratedColumn<bool> get trackSaved => $composableBuilder(
+    column: $table.trackSaved,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get uploadError => $composableBuilder(
+    column: $table.uploadError,
+    builder: (column) => column,
+  );
 
   Expression<T> legsRefs<T extends Object>(
     Expression<T> Function($$LegsTableAnnotationComposer a) f,
@@ -1862,6 +2521,9 @@ class $$ActivitiesTableTableManager
                 Value<double> ascentM = const Value.absent(),
                 Value<int> movingMs = const Value.absent(),
                 Value<bool> imported = const Value.absent(),
+                Value<bool> ranked = const Value.absent(),
+                Value<bool> trackSaved = const Value.absent(),
+                Value<String?> uploadError = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivitiesCompanion(
                 id: id,
@@ -1874,6 +2536,9 @@ class $$ActivitiesTableTableManager
                 ascentM: ascentM,
                 movingMs: movingMs,
                 imported: imported,
+                ranked: ranked,
+                trackSaved: trackSaved,
+                uploadError: uploadError,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1888,6 +2553,9 @@ class $$ActivitiesTableTableManager
                 required double ascentM,
                 required int movingMs,
                 required bool imported,
+                Value<bool> ranked = const Value.absent(),
+                Value<bool> trackSaved = const Value.absent(),
+                Value<String?> uploadError = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivitiesCompanion.insert(
                 id: id,
@@ -1900,6 +2568,9 @@ class $$ActivitiesTableTableManager
                 ascentM: ascentM,
                 movingMs: movingMs,
                 imported: imported,
+                ranked: ranked,
+                trackSaved: trackSaved,
+                uploadError: uploadError,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2639,6 +3310,297 @@ typedef $$TrackPointsTableProcessedTableManager =
       TrackPointRow,
       PrefetchHooks Function({bool activityId})
     >;
+typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
+  Value<int> seq,
+  required String activityId,
+  required ChangeKind kind,
+});
+typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
+  Value<int> seq,
+  Value<String> activityId,
+  Value<ChangeKind> kind,
+});
+
+class $$OutboxTableFilterComposer
+    extends Composer<_$AppDatabase, $OutboxTable> {
+  $$OutboxTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ChangeKind, ChangeKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$OutboxTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutboxTable> {
+  $$OutboxTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OutboxTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutboxTable> {
+  $$OutboxTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ChangeKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+}
+
+class $$OutboxTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutboxTable,
+          OutboxRow,
+          $$OutboxTableFilterComposer,
+          $$OutboxTableOrderingComposer,
+          $$OutboxTableAnnotationComposer,
+          $$OutboxTableCreateCompanionBuilder,
+          $$OutboxTableUpdateCompanionBuilder,
+          (OutboxRow, BaseReferences<_$AppDatabase, $OutboxTable, OutboxRow>),
+          OutboxRow,
+          PrefetchHooks Function()
+        > {
+  $$OutboxTableTableManager(_$AppDatabase db, $OutboxTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> seq = const Value.absent(),
+            Value<String> activityId = const Value.absent(),
+            Value<ChangeKind> kind = const Value.absent(),
+          }) => OutboxCompanion(seq: seq, activityId: activityId, kind: kind),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String activityId,
+                required ChangeKind kind,
+              }) => OutboxCompanion.insert(
+                seq: seq,
+                activityId: activityId,
+                kind: kind,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutboxTable, OutboxRow>(table),
+                  BaseReferences<_$AppDatabase, $OutboxTable, OutboxRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OutboxTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutboxTable,
+      OutboxRow,
+      $$OutboxTableFilterComposer,
+      $$OutboxTableOrderingComposer,
+      $$OutboxTableAnnotationComposer,
+      $$OutboxTableCreateCompanionBuilder,
+      $$OutboxTableUpdateCompanionBuilder,
+      (OutboxRow, BaseReferences<_$AppDatabase, $OutboxTable, OutboxRow>),
+      OutboxRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncCursorTableCreateCompanionBuilder = SyncCursorCompanion Function({
+  Value<int> id,
+  required int revision,
+});
+typedef $$SyncCursorTableUpdateCompanionBuilder = SyncCursorCompanion Function({
+  Value<int> id,
+  Value<int> revision,
+});
+
+class $$SyncCursorTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncCursorTable> {
+  $$SyncCursorTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncCursorTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncCursorTable> {
+  $$SyncCursorTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncCursorTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncCursorTable> {
+  $$SyncCursorTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+}
+
+class $$SyncCursorTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncCursorTable,
+          SyncCursorRow,
+          $$SyncCursorTableFilterComposer,
+          $$SyncCursorTableOrderingComposer,
+          $$SyncCursorTableAnnotationComposer,
+          $$SyncCursorTableCreateCompanionBuilder,
+          $$SyncCursorTableUpdateCompanionBuilder,
+          (
+            SyncCursorRow,
+            BaseReferences<_$AppDatabase, $SyncCursorTable, SyncCursorRow>,
+          ),
+          SyncCursorRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncCursorTableTableManager(_$AppDatabase db, $SyncCursorTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncCursorTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncCursorTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncCursorTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> revision = const Value.absent(),
+          }) => SyncCursorCompanion(id: id, revision: revision),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int revision,
+          }) => SyncCursorCompanion.insert(id: id, revision: revision),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncCursorTable, SyncCursorRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncCursorTable,
+                    SyncCursorRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncCursorTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncCursorTable,
+      SyncCursorRow,
+      $$SyncCursorTableFilterComposer,
+      $$SyncCursorTableOrderingComposer,
+      $$SyncCursorTableAnnotationComposer,
+      $$SyncCursorTableCreateCompanionBuilder,
+      $$SyncCursorTableUpdateCompanionBuilder,
+      (
+        SyncCursorRow,
+        BaseReferences<_$AppDatabase, $SyncCursorTable, SyncCursorRow>,
+      ),
+      SyncCursorRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2648,4 +3610,8 @@ class $AppDatabaseManager {
   $$LegsTableTableManager get legs => $$LegsTableTableManager(_db, _db.legs);
   $$TrackPointsTableTableManager get trackPoints =>
       $$TrackPointsTableTableManager(_db, _db.trackPoints);
+  $$OutboxTableTableManager get outbox =>
+      $$OutboxTableTableManager(_db, _db.outbox);
+  $$SyncCursorTableTableManager get syncCursor =>
+      $$SyncCursorTableTableManager(_db, _db.syncCursor);
 }

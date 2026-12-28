@@ -19,6 +19,9 @@ class Activity {
     required this.ascentM,
     required this.moving,
     required this.imported,
+    this.ranked = false,
+    this.trackSaved = true,
+    this.uploadError,
   });
 
   final String id;
@@ -34,6 +37,13 @@ class Activity {
   /// Không gồm lúc tạm dừng.
   final Duration moving;
   final bool imported;
+  final bool ranked;
+
+  /// `false` khi đường đi chưa được tải về máy này.
+  final bool trackSaved;
+
+  /// Mã lỗi khi máy chủ không nhận buổi tập này.
+  final String? uploadError;
 
   /// Gồm cả lúc tạm dừng.
   Duration get elapsed => endedAt?.difference(startedAt) ?? Duration.zero;
@@ -70,9 +80,11 @@ String defaultName(Sport sport, DateTime startedAt) {
 }
 
 class ActivityStore {
-  ActivityStore(this._db);
+  /// [synced]: ghi lại mọi thay đổi để gửi lên máy chủ.
+  ActivityStore(this._db, {this.synced = false});
 
   final AppDatabase _db;
+  final bool synced;
 
   /// Ném [StateError] nếu còn buổi chưa kết thúc.
   Future<String> start(Sport sport, DateTime now) => _db.transaction(() async {
@@ -136,6 +148,7 @@ class ActivityStore {
         movingMs: Value(_moving(legs).inMilliseconds),
       ),
     );
+    await _queue(id, ChangeKind.create);
   });
 
   /// Chỉ gọi khi mở app: chặng còn mở được đóng tại điểm GPS cuối cùng, vì
@@ -191,13 +204,69 @@ class ActivityStore {
           .get();
 
   Future<void> rename(String id, String name) =>
-      (_db.update(_db.activities)..where((row) => row.id.equals(id))).write(
-        ActivitiesCompanion(name: Value(name)),
-      );
+      _edit(id, ChangeKind.rename, ActivitiesCompanion(name: Value(name)));
+
+  /// Ném [StateError] nếu buổi nhập từ GPX, vì tệp có thể bị sửa.
+  Future<void> setRanked(String id, bool ranked) => _db.transaction(() async {
+    final row = await (_db.select(
+      _db.activities,
+    )..where((row) => row.id.equals(id))).getSingle();
+    if (row.imported) throw StateError('Buổi nhập từ GPX không được xếp hạng');
+    await _edit(
+      id,
+      ChangeKind.rank,
+      ActivitiesCompanion(ranked: Value(ranked)),
+    );
+  });
+
+  Future<void> _edit(String id, ChangeKind kind, ActivitiesCompanion changes) =>
+      _db.transaction(() async {
+        await (_db.update(
+          _db.activities,
+        )..where((row) => row.id.equals(id))).write(changes);
+        await _queue(id, kind);
+      });
 
   /// Điểm và chặng bị xóa theo khóa ngoại.
-  Future<void> delete(String id) =>
-      (_db.delete(_db.activities)..where((row) => row.id.equals(id))).go();
+  Future<void> delete(String id) => _db.transaction(() async {
+    final finished = await (_db.delete(
+      _db.activities,
+    )..where((row) => row.id.equals(id) & row.finished)).go();
+    if (finished > 0) return _queue(id, ChangeKind.delete);
+    // Buổi đang ghi chưa từng được gửi.
+    await (_db.delete(_db.activities)..where((row) => row.id.equals(id))).go();
+  });
+
+  /// Ghi trong cùng giao dịch với thay đổi. Dòng mới thay dòng cũ cùng loại, để
+  /// thay đổi làm trong lúc đang gửi không bị coi là đã gửi.
+  Future<void> _queue(String id, ChangeKind kind) async {
+    if (!synced) return;
+    await (_db.delete(_db.outbox)..where(
+          (row) =>
+              row.activityId.equals(id) &
+              (kind == ChangeKind.delete
+                  ? const Constant(true)
+                  : row.kind.equalsValue(kind)),
+        ))
+        .go();
+    await _db
+        .into(_db.outbox)
+        .insert(OutboxCompanion.insert(activityId: id, kind: kind));
+  }
+
+  /// Thay đổi của một buổi tập chưa gửi lên máy chủ.
+  Stream<Set<ChangeKind>> watchPending(String id) =>
+      (_db.select(_db.outbox)..where((row) => row.activityId.equals(id)))
+          .map((row) => row.kind)
+          .watch()
+          .map((kinds) => kinds.toSet());
+
+  /// Số buổi tập còn thay đổi chưa gửi.
+  Future<int> unsentCount() async {
+    final count = _db.outbox.activityId.count(distinct: true);
+    final query = _db.selectOnly(_db.outbox)..addColumns([count]);
+    return (await query.map((row) => row.read(count)!).getSingle());
+  }
 
   /// Trả `null` nếu buổi này đã có.
   Future<String?> import(GpxTrack track, Sport sport) =>
@@ -243,6 +312,7 @@ class ActivityStore {
             for (final point in points) _pointRow(id, point),
           ]);
         });
+        await _queue(id, ChangeKind.create);
         return id;
       });
 
@@ -302,6 +372,9 @@ Activity _activity(ActivityRow row) => Activity(
   ascentM: row.ascentM,
   moving: Duration(milliseconds: row.movingMs),
   imported: row.imported,
+  ranked: row.ranked,
+  trackSaved: row.trackSaved,
+  uploadError: row.uploadError,
 );
 
 DateTime _time(int milliseconds) =>
