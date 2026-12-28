@@ -7,17 +7,18 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "prisma generate && nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"{src,test,scripts}/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
-    "lint": "oxlint --type-aware src/ test/",
+    "lint": "oxlint --type-aware src/ test/ scripts/",
     "test": "vitest run --project unit",
     "test:e2e": "vitest run --project e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format:check": "prettier --check \"{src,test,scripts}/**/*.ts\"",
     "db:generate": "prisma generate",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "seed:demo": "prisma generate && tsc --outDir dist/demo --incremental false && node dist/demo/scripts/seed-demo.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

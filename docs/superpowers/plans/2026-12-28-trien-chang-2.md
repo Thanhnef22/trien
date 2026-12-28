@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Trạng thái: **chờ chủ dự án duyệt**. Chưa viết code nào của chặng 2.
+Trạng thái: **đã duyệt ngày 28/12/2026**. Phần thử trên máy ảo ở Task 13 còn chờ.
 
 **Goal:** Người dùng có thể đăng nhập để sao lưu buổi tập, tạo đoạn đường, và được tự động xếp hạng khi chạy qua đoạn đó.
 

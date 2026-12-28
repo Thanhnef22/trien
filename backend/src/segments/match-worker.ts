@@ -122,20 +122,8 @@ export class MatchWorker implements OnApplicationBootstrap, OnModuleDestroy {
     if (failure) throw failure;
   }
 
-  /** Các cặp cùng môn mà đường chạy đi gần cả hai đầu đoạn. */
-  private candidates({ activityId, segmentId }: MatchJob): Promise<Pair[]> {
-    const target = activityId
-      ? Prisma.sql`a.id = ${activityId}::uuid`
-      : Prisma.sql`s.id = ${segmentId}::uuid`;
-    return this.prisma.$queryRaw<Pair[]>`
-      SELECT a.id AS "activityId", a.user_id AS "userId",
-        a.sport::text AS sport, s.id AS "segmentId"
-      FROM activities a
-      JOIN activity_tracks t ON t.activity_id = a.id
-      JOIN segments s ON s.sport = a.sport
-        AND ST_DWithin(t.open_path, s.start_point, ${CANDIDATE_M})
-        AND ST_DWithin(t.open_path, s.end_point, ${CANDIDATE_M})
-      WHERE ${target} AND a.ranked AND a.deleted_at IS NULL`;
+  private candidates(job: MatchJob): Promise<Pair[]> {
+    return this.prisma.$queryRaw<Pair[]>(candidatesSql(job));
   }
 
   /** Thay thành tích của một cặp buổi và đoạn, nếu buổi vẫn còn được xếp hạng. */
@@ -179,3 +167,22 @@ export class MatchWorker implements OnApplicationBootstrap, OnModuleDestroy {
 /** Đã hết lượt thử. Lượt thứ 5 đang chạy thì `runAfter` còn ở tương lai. */
 export const hasFailed = (job: Pick<MatchJob, 'attempts' | 'runAfter'>) =>
   job.attempts >= MAX_ATTEMPTS && job.runAfter.getTime() <= Date.now();
+
+/** Các cặp cùng môn mà đường chạy đi gần cả hai đầu đoạn. */
+export function candidatesSql({
+  activityId,
+  segmentId,
+}: Pick<MatchJob, 'activityId' | 'segmentId'>): Prisma.Sql {
+  const target = activityId
+    ? Prisma.sql`a.id = ${activityId}::uuid`
+    : Prisma.sql`s.id = ${segmentId}::uuid`;
+  return Prisma.sql`
+      SELECT a.id AS "activityId", a.user_id AS "userId",
+        a.sport::text AS sport, s.id AS "segmentId"
+      FROM activities a
+      JOIN activity_tracks t ON t.activity_id = a.id
+      JOIN segments s ON s.sport = a.sport
+        AND ST_DWithin(t.open_path, s.start_point, ${CANDIDATE_M})
+        AND ST_DWithin(t.open_path, s.end_point, ${CANDIDATE_M})
+      WHERE ${target} AND a.ranked AND a.deleted_at IS NULL`;
+}
