@@ -40,10 +40,20 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int _tab = 0;
 
+  /// App có thể nằm trong máy qua đêm, nên mở lại thì tính lại "hôm nay".
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
     _restore();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _restore() async {
@@ -74,8 +84,9 @@ class _ShellState extends State<Shell> {
         index: _tab,
         children: [
           TodayScreen(onStart: () => openRecorder(context)),
-          const LogbookScreen(),
-          const MonthScreen(),
+          // Không const, để dựng lại được theo ngày mới.
+          LogbookScreen(),
+          MonthScreen(),
           const DataScreen(),
         ],
       ),

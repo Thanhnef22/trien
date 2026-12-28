@@ -10,6 +10,7 @@ import '../app/theme.dart';
 import '../data/activity_store.dart';
 import '../ribbon/ribbon_view.dart';
 import '../track/gpx.dart';
+import '../track/track_accumulator.dart';
 import '../track/track_point.dart';
 import '../track/track_summary.dart';
 import '../widgets/controls.dart';
@@ -86,7 +87,16 @@ class _Detail extends StatelessWidget {
           .take(maxNameLength);
       await share(
         '$safe.gpx',
-        writeGpx(name: activity.name, sport: activity.sport, points: points),
+        writeGpx(
+          name: activity.name,
+          sport: activity.sport,
+          // GPX không ghi sai số, nên điểm xấu mà xuất ra thì nhập lại sẽ
+          // được tin như điểm tốt.
+          points: [
+            for (final point in points)
+              if (point.accuracy <= maxAccuracyM) point,
+          ],
+        ),
       );
     } on Object {
       if (context.mounted) tell(context, 'Chưa xuất được. Bạn thử lại nhé.');

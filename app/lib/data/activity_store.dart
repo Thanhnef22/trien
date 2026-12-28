@@ -247,7 +247,7 @@ class ActivityStore {
       });
 
   /// Cùng một buổi khi có điểm ở đúng thời điểm đầu và cuối, tính đến mili
-  /// giây. Không so số điểm: tệp xuất ra đã bỏ các điểm bị lọc.
+  /// giây. Không so số điểm: tệp xuất ra đã bỏ các điểm có sai số lớn.
   Future<bool> _hasTrack(List<TrackPoint> points) async {
     final table = _db.trackPoints;
     Future<Set<String>> withPointAt(DateTime time) async {

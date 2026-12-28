@@ -4,6 +4,7 @@ import 'package:trien/recording/recording_controller.dart';
 import 'package:trien/screens/record_screen.dart';
 import 'package:trien/track/track_point.dart';
 
+import 'support/activities.dart';
 import 'support/harness.dart';
 import 'support/tracks.dart';
 
@@ -41,6 +42,33 @@ void main() {
     expect(find.textContaining('1:0'), findsOneWidget);
     await app.tap(find.bySemanticsLabel(RegExp('Đang ghi')));
     expect(find.text('Tạm dừng'), findsOneWidget);
+  });
+
+  appTest('mở lại app vào ngày khác thì ngày, tuần và tháng đổi theo', (
+    tester,
+    app,
+  ) async {
+    await saveRun(app.store, start: DateTime(2026, 11, 29, 8), name: 'Sáng');
+    await app.open();
+    expect(find.text('CHỦ NHẬT, 29/11'), findsOneWidget);
+    await app.tap(find.text('NHẬT KÝ'));
+    expect(find.text('25:00'), findsWidgets);
+    await app.tap(find.text('THÁNG'));
+    expect(find.text('Tháng 11'), findsOneWidget);
+
+    for (final state in <AppLifecycleState>[.inactive, .hidden, .paused]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(const Duration(hours: 48));
+    for (final state in <AppLifecycleState>[.hidden, .inactive, .resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await app.settle();
+    expect(find.text('Tháng 12'), findsOneWidget);
+    await app.tap(find.text('NHẬT KÝ'));
+    expect(find.text('0:00'), findsOneWidget);
+    await app.tap(find.text('HÔM NAY'));
+    expect(find.text('THỨ BA, 1/12'), findsOneWidget);
   });
 
   appTest('mở app có buổi dang dở: tiếp tục', (tester, app) async {

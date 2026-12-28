@@ -15,6 +15,8 @@ const _splitM = 1000.0;
 /// Đoạn cuối ngắn hơn mức này cho pace vô nghĩa nên không liệt kê.
 const _minLastSplitM = 50.0;
 
+typedef _Accepted = ({TrackPoint point, int part});
+
 class Split {
   const Split({
     required this.fromM,
@@ -42,9 +44,19 @@ class TrackSummary {
 
   factory TrackSummary.of(Iterable<TrackPoint> points, Sport sport) {
     final track = TrackAccumulator(sport);
-    points.forEach(track.add);
+    final accepted = <_Accepted>[
+      for (final point in points)
+        if (track.add(point)) (point: point, part: track.kept.last.part),
+    ];
     final kept = _withoutLonePoints(track.kept);
-    final altitudes = _smooth(kept, _median(kept, _alignDatum(kept)));
+    final parts = {for (final point in kept) point.part};
+    accepted.retainWhere((sample) => parts.contains(sample.part));
+    final altitudes = _smooth(
+      kept,
+      _median([
+        for (final point in kept) point.part,
+      ], _alignDatum(kept, accepted)),
+    );
     return TrackSummary._(
       distanceM: track.distanceM,
       ascentM: _ascent(kept, altitudes),
@@ -71,42 +83,54 @@ List<KeptPoint> _withoutLonePoints(List<KeptPoint> kept) => [
       kept[i],
 ];
 
-/// Đưa mọi độ cao trong một chặng về mốc dùng ở cuối chặng đó.
-List<double?> _alignDatum(List<KeptPoint> kept) {
+/// Độ cao của các điểm giữ lại, đưa về mốc dùng ở cuối mỗi chặng. Tìm chỗ đổi
+/// mốc trên mọi điểm được nhận, vì mốc có thể đổi cả lúc đứng yên.
+List<double?> _alignDatum(List<KeptPoint> kept, List<_Accepted> accepted) {
+  final parts = [for (final sample in accepted) sample.part];
+  // Lọc điểm vọt trước, nếu không một điểm lạc sẽ bị coi là đổi mốc.
+  final altitudes = _median(parts, [
+    for (final sample in accepted) sample.point.altitude,
+  ]);
   final aligned = List<double?>.filled(kept.length, null);
   var shift = 0.0;
-  TrackPoint? next;
-  for (var i = kept.length - 1; i >= 0; i--) {
-    final point = kept[i].point;
-    if (next != null && next.leg != point.leg) {
+  var k = kept.length - 1;
+  int? next;
+  for (var i = accepted.length - 1; i >= 0 && k >= 0; i--) {
+    final point = accepted[i].point;
+    if (next != null && accepted[next].point.leg != point.leg) {
       shift = 0;
       next = null;
     }
-    final altitude = point.altitude;
-    if (altitude == null) continue;
-    if (next != null) {
-      final jump = next.altitude! - altitude;
-      final seconds = next.time.difference(point.time).inMilliseconds / 1000;
-      if (jump.abs() >= _datumShiftM &&
-          jump.abs() >= _datumShiftSpeed * seconds) {
-        shift += jump;
+    if (altitudes[i] case final altitude?) {
+      if (next != null) {
+        final jump = altitudes[next]! - altitude;
+        final seconds =
+            accepted[next].point.time.difference(point.time).inMilliseconds /
+            1000;
+        if (jump.abs() >= _datumShiftM &&
+            jump.abs() >= _datumShiftSpeed * seconds) {
+          shift += jump;
+        }
       }
+      next = i;
     }
-    aligned[i] = altitude + shift;
-    next = point;
+    if (identical(kept[k].point, point)) {
+      final altitude = point.altitude;
+      aligned[k--] = altitude == null ? null : altitude + shift;
+    }
   }
   return aligned;
 }
 
-List<double?> _median(List<KeptPoint> kept, List<double?> values) => [
+List<double?> _median(List<int> parts, List<double?> values) => [
   for (var i = 0; i < values.length; i++)
-    if (values[i] == null) null else _middleAround(kept, values, i),
+    if (values[i] == null) null else _middleAround(parts, values, i),
 ];
 
-double _middleAround(List<KeptPoint> kept, List<double?> values, int index) {
+double _middleAround(List<int> parts, List<double?> values, int index) {
   final around = [
     for (var i = max(0, index - 2); i <= min(values.length - 1, index + 2); i++)
-      if (kept[i].part == kept[index].part) ?values[i],
+      if (parts[i] == parts[index]) ?values[i],
   ]..sort();
   return around[around.length ~/ 2];
 }
