@@ -15,6 +15,14 @@ enum EmailCodePurpose {
   @@map("email_code_purpose")
 }
 
+enum Sport {
+  run
+  ride
+  hike
+
+  @@map("sport")
+}
+
 model User {
   id              String    @id @default(uuid()) @db.Uuid
   email           String    @unique
@@ -29,6 +37,7 @@ model User {
 
   sessions   Session[]
   emailCodes EmailCode[]
+  activities Activity[]
 
   @@map("users")
 }
@@ -65,4 +74,41 @@ model EmailCode {
   @@index([userId, purpose])
   @@index([expiresAt])
   @@map("email_codes")
+}
+
+model Activity {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  sport     Sport
+  name      String
+  startedAt DateTime  @map("started_at") @db.Timestamptz(3)
+  endedAt   DateTime  @map("ended_at") @db.Timestamptz(3)
+  /// Máy chủ tự tính từ đường đi.
+  distanceM Float     @map("distance_m")
+  /// App gửi lên; chỉ chủ buổi tập thấy.
+  ascentM   Float     @map("ascent_m")
+  movingMs  Int       @map("moving_ms")
+  imported  Boolean
+  ranked    Boolean   @default(false)
+  revision  BigInt
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track ActivityTrack?
+
+  @@index([userId, revision])
+  @@map("activities")
+}
+
+model ActivityTrack {
+  activityId String                                      @id @map("activity_id") @db.Uuid
+  data       Bytes
+  openPath   Unsupported("geography(MultiLineString, 4326)")? @map("open_path")
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([openPath], type: Gist)
+  @@map("activity_tracks")
 }
