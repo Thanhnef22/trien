@@ -23,11 +23,12 @@ void main() async {
   });
   final preferences = await SharedPreferences.getInstance();
   final url = configuredApiUrl();
+  final api = url == null ? null : ApiClient(url);
   final account = AccountController(
     preferences,
-    url == null ? null : ApiClient(url),
+    api,
     open: (user) =>
-        Workspace.open(user: user, source: const GeolocatorSource()),
+        Workspace.open(user: user, api: api, source: const GeolocatorSource()),
   );
   await account.restore();
   runApp(

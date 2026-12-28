@@ -4,10 +4,20 @@ import '../app/theme.dart';
 
 /// Hiện dữ liệu từ [source]; đọc lỗi thì báo và cho thử lại.
 class Loaded<T extends Object> extends StatefulWidget {
-  const Loaded({required this.source, required this.builder, super.key});
+  const Loaded({
+    required this.source,
+    required this.builder,
+    this.failure = 'Không đọc được dữ liệu',
+    this.waiting = const SizedBox.shrink(),
+    super.key,
+  });
 
   final Stream<T> Function() source;
   final Widget Function(BuildContext context, T data) builder;
+  final String failure;
+
+  /// Hiện trong lúc chờ. Đọc trên máy rất nhanh nên mặc định để trống.
+  final Widget waiting;
 
   @override
   State<Loaded<T>> createState() => _LoadedState<T>();
@@ -27,7 +37,7 @@ class _LoadedState<T extends Object> extends State<Loaded<T>> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Không đọc được dữ liệu',
+                widget.failure,
                 style: TrienText.body.copyWith(color: colors.ink),
               ),
               TextButton(
@@ -41,7 +51,7 @@ class _LoadedState<T extends Object> extends State<Loaded<T>> {
       }
       return switch (snapshot.data) {
         final data? => widget.builder(context, data),
-        null => const SizedBox.shrink(),
+        null => widget.waiting,
       };
     },
   );

@@ -12,9 +12,11 @@ import 'package:trien/app/app_scope.dart';
 import 'package:trien/app/theme_controller.dart';
 import 'package:trien/data/activity_store.dart';
 import 'package:trien/data/database.dart';
+import 'package:trien/data/sync_engine.dart';
 import 'package:trien/main.dart';
 import 'package:trien/recording/recording_controller.dart';
 
+import 'activities.dart';
 import 'fake_api.dart';
 import 'fake_source.dart';
 import 'fonts.dart';
@@ -69,6 +71,20 @@ class Harness {
     return result;
   }
 
+  /// Lưu một buổi rồi bỏ khỏi máy, như vừa nhận từ máy chủ mà chưa có đường
+  /// đi.
+  Future<String> fromServer(String name) async {
+    final id = await saveRun(
+      store,
+      start: DateTime(2026, 11, 29, 8),
+      name: name,
+    );
+    await account.workspace.sync!.sync();
+    await account.workspace.database.customStatement('DELETE FROM activities');
+    await store.applyRecord(server.activities[id]!);
+    return id;
+  }
+
   /// Chờ việc chạy ở isolate khác, theo thời gian thật.
   Future<void> waitFor(Finder finder) async {
     for (var i = 0; i < 50 && finder.evaluate().isEmpty; i++) {
@@ -112,7 +128,7 @@ void appTest(
     29,
     12,
   ).add(tester.binding.clock.now().difference(opened));
-  final workspaces = <Workspace>[];
+  final workspaces = <String?, Workspace>{};
   final server = FakeApi();
   final api = server.client();
   if (signedInAs != null) await api.setSession(server.newSession(signedInAs));
@@ -121,6 +137,7 @@ void appTest(
     preferences,
     hasServer ? api : null,
     open: (user) async {
+      if (workspaces[user?.id] case final opened?) return opened;
       final database = AppDatabase(
         DatabaseConnection(
           NativeDatabase.memory(),
@@ -129,14 +146,18 @@ void appTest(
       );
       final activities = user == null
           ? store(database)
-          : ActivityStore(database, synced: true);
+          : ActivityStore(
+              database,
+              synced: true,
+              fetchTrack: fetchTrackFrom(api),
+            );
       final workspace = _TestWorkspace(
         database,
         activities,
         RecordingController(activities, source, now: now),
+        sync: user == null ? null : SyncEngine(database, api),
       );
-      workspaces.add(workspace);
-      return workspace;
+      return workspaces[user?.id] = workspace;
     },
     deleteDatabase: (_) async {},
   );
@@ -153,7 +174,8 @@ void appTest(
     ),
   );
   await tester.pumpWidget(const SizedBox());
-  for (final workspace in workspaces) {
+  for (final workspace in workspaces.values) {
+    workspace.sync?.stop();
     workspace.recording.dispose();
     // Đóng ngoài giờ giả, nếu không sẽ chờ mãi.
     await tester.runAsync(workspace.database.close);
@@ -162,7 +184,7 @@ void appTest(
 
 /// Đóng ở cuối test, vì đóng database trong giờ giả sẽ chờ mãi.
 class _TestWorkspace extends Workspace {
-  _TestWorkspace(super.database, super.store, super.recording);
+  _TestWorkspace(super.database, super.store, super.recording, {super.sync});
 
   @override
   Future<void> close() async {}

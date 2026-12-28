@@ -8,6 +8,7 @@ import '../account/account_controller.dart';
 import '../account/account_errors.dart';
 import '../app/app_scope.dart';
 import '../app/theme.dart';
+import '../data/sync_engine.dart';
 import '../track/gpx.dart';
 import '../track/track_point.dart';
 import '../widgets/controls.dart';
@@ -311,11 +312,44 @@ class _Account extends StatelessWidget {
               onPressed: () => open(const LoginScreen()),
             ),
             const SizedBox(height: 6),
-          ] else
+          ] else ...[
+            ValueListenableBuilder(
+              valueListenable: account.workspace.sync!.state,
+              builder: (context, state, _) => Semantics(
+                liveRegion: true,
+                child: Text(
+                  switch (state) {
+                    SyncState.synced => 'Đã đồng bộ',
+                    SyncState.syncing => 'Đang đồng bộ',
+                    SyncState.waiting =>
+                      'Chưa có mạng. App sẽ tự thử lại, buổi tập vẫn an toàn '
+                          'trên máy.',
+                    SyncState.failed =>
+                      'Máy chủ đang gặp sự cố. App sẽ tự thử lại.',
+                  },
+                  style: TrienText.body.copyWith(
+                    color: TrienColors.of(context).ink,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            QuietButton(
+              label: 'Đồng bộ ngay',
+              onPressed: account.workspace.sync!.sync,
+            ),
+            if (account.guestActivities > 0)
+              QuietButton(
+                label:
+                    'Chuyển ${account.guestActivities} buổi trên máy vào tài '
+                    'khoản',
+                onPressed: () => _do(context, account.moveGuestActivities),
+              ),
             QuietButton(
               label: 'Đổi tên hiển thị',
               onPressed: () => _do(context, () => _rename(context)),
             ),
+          ],
           QuietButton(
             label: 'Đăng xuất',
             onPressed: () => _do(context, () => _signOut(context)),

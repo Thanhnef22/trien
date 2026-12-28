@@ -8,6 +8,7 @@ import 'package:trien/screens/account/reset_password_screen.dart';
 import 'package:trien/screens/account/verify_email_screen.dart';
 import 'package:trien/track/track_point.dart';
 
+import '../support/activities.dart';
 import '../support/fake_api.dart';
 import '../support/harness.dart';
 
@@ -138,6 +139,37 @@ void main() {
     await app.signIn();
     expect(app.account.state, AccountState.signedIn);
     expect(find.byType(LoginScreen), findsNothing);
+  });
+
+  Future<void> signInWithGuestRun(Harness app) async {
+    await saveRun(app.store, start: DateTime(2026, 11, 29, 8), name: 'Dốc cầu');
+    await app.open();
+    await app.tap(find.byTooltip('Cài đặt'));
+    await app.tap(find.text('Đăng nhập'));
+    await app.signIn();
+    expect(find.text('Chuyển 1 buổi trên máy vào tài khoản?'), findsOneWidget);
+  }
+
+  appTest('sau đăng nhập hỏi chuyển buổi của khách: chuyển', (
+    tester,
+    app,
+  ) async {
+    await signInWithGuestRun(app);
+    await app.tap(find.text('Chuyển'));
+    expect(find.text('Dốc cầu'), findsOneWidget);
+    expect(app.server.activities, hasLength(1));
+    expect(app.account.guestActivities, 0);
+  });
+
+  appTest('để sau thì chuyển được từ Cài đặt', (tester, app) async {
+    await signInWithGuestRun(app);
+    await app.tap(find.text('Để sau'));
+    expect(find.text('Dốc cầu'), findsNothing);
+    await app.tap(find.byTooltip('Cài đặt'));
+    final move = find.text('Chuyển 1 buổi trên máy vào tài khoản');
+    await app.tap(move);
+    expect(app.server.activities, hasLength(1));
+    expect(move, findsNothing);
   });
 
   const account = (email: 'an@example.com', password: password);

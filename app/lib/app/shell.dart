@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../account/account_controller.dart';
 import '../recording/live_recording.dart';
 import '../recording/recording_controller.dart';
 import '../screens/settings_screen.dart';
@@ -46,7 +47,12 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        setState(() {});
+        AppScope.of(context).workspace.sync?.sync();
+      },
+    );
     _restore();
   }
 
@@ -57,7 +63,8 @@ class _ShellState extends State<Shell> {
   }
 
   Future<void> _restore() async {
-    final recording = AppScope.of(context).recording;
+    final AppScope(:recording, :account) = AppScope.of(context);
+    if (account.takeGuestQuestion()) return _askAboutGuest(account);
     try {
       if (!await recording.restore() || !mounted) return;
       final resume = await showModalBottomSheet<bool>(
@@ -73,6 +80,25 @@ class _ShellState extends State<Shell> {
       if (mounted) {
         tell(context, 'Không đọc được dữ liệu. Bạn đóng app rồi mở lại nhé.');
       }
+    }
+  }
+
+  Future<void> _askAboutGuest(AccountController account) async {
+    // Hộp thoại chỉ mở được sau khi dựng xong khung hình đầu.
+    await null;
+    if (!mounted) return;
+    final yes = await ask(
+      context,
+      title: 'Chuyển ${account.guestActivities} buổi trên máy vào tài khoản?',
+      message: 'Các buổi ghi trước khi đăng nhập sẽ được sao lưu.',
+      yes: 'Chuyển',
+      no: 'Để sau',
+    );
+    if (yes != true) return;
+    try {
+      await account.moveGuestActivities();
+    } on Object {
+      if (mounted) tell(context, 'Chưa chuyển hết. Bạn thử lại trong Cài đặt.');
     }
   }
 

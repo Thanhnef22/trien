@@ -219,4 +219,37 @@ void main() {
     await app.settle();
     expect(tester.takeException(), isNull);
   });
+
+  appTest(
+    'buổi chưa có đường đi: mất mạng thì thử lại được',
+    signedInAs: 'an',
+    (tester, app) async {
+      final id = await app.fromServer('Dốc cầu');
+      app.server.offline = true;
+      await app.open(home: DetailScreen(activityId: id));
+      expect(find.text('Dốc cầu'), findsOneWidget);
+      expect(find.text('Chưa tải được đường đi'), findsOneWidget);
+      app.server.offline = false;
+      await app.tap(find.text('Thử lại'));
+      expect(find.text('ĐỘ CAO'), findsOneWidget);
+    },
+  );
+
+  appTest('buổi bị máy chủ từ chối nói rõ chỉ có trên máy', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    app.server.rejectNextPut('validation_failed');
+    final id = await saveRun(
+      app.store,
+      start: DateTime(2026, 11, 29, 8),
+      name: 'Dốc cầu',
+    );
+    await app.account.workspace.sync!.sync();
+    await app.open(home: DetailScreen(activityId: id));
+    expect(
+      find.text('Buổi này không tải lên được nên chỉ có trên máy này.'),
+      findsOneWidget,
+    );
+  });
 }

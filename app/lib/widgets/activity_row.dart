@@ -116,8 +116,16 @@ class _MiniRibbonState extends State<_MiniRibbon> {
     if (_summary == null) _load();
   }
 
+  @override
+  void didUpdateWidget(_MiniRibbon old) {
+    super.didUpdateWidget(old);
+    if (!old.activity.trackSaved && _summary == null) _load();
+  }
+
   Future<void> _load() async {
-    final Activity(:id, :sport) = widget.activity;
+    final Activity(:id, :sport, :trackSaved) = widget.activity;
+    // Lướt Nhật ký không được tải hàng loạt đường đi.
+    if (!trackSaved) return;
     try {
       final points = await AppScope.of(context).store.pointsOf(id);
       final summary = await _summarize(points, sport);
