@@ -38,6 +38,8 @@ model User {
   sessions   Session[]
   emailCodes EmailCode[]
   activities Activity[]
+  segments   Segment[]
+  efforts    SegmentEffort[]
 
   @@map("users")
 }
@@ -95,15 +97,17 @@ model Activity {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  track ActivityTrack?
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track     ActivityTrack?
+  efforts   SegmentEffort[]
+  matchJobs MatchJob[]
 
   @@index([userId, revision])
   @@map("activities")
 }
 
 model ActivityTrack {
-  activityId String                                      @id @map("activity_id") @db.Uuid
+  activityId String                                           @id @map("activity_id") @db.Uuid
   data       Bytes
   openPath   Unsupported("geography(MultiLineString, 4326)")? @map("open_path")
 
@@ -111,4 +115,64 @@ model ActivityTrack {
 
   @@index([openPath], type: Gist)
   @@map("activity_tracks")
+}
+
+model Segment {
+  id         String                                @id @db.Uuid
+  createdBy  String?                               @map("created_by") @db.Uuid
+  sport      Sport
+  name       String
+  lengthM    Float                                 @map("length_m")
+  /// [[vĩ độ, kinh độ, độ cao hoặc null], ...]
+  points     Json
+  startPoint Unsupported("geography(Point, 4326)") @map("start_point")
+  endPoint   Unsupported("geography(Point, 4326)") @map("end_point")
+  createdAt  DateTime                              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  creator   User?           @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  efforts   SegmentEffort[]
+  matchJobs MatchJob[]
+
+  @@index([startPoint], type: Gist)
+  @@index([createdBy])
+  @@map("segments")
+}
+
+model SegmentEffort {
+  id         BigInt   @id @default(autoincrement())
+  segmentId  String   @map("segment_id") @db.Uuid
+  activityId String   @map("activity_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  startedAt  DateTime @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime @map("finished_at") @db.Timestamptz(3)
+  elapsedS   Int      @map("elapsed_s")
+
+  segment  Segment  @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([segmentId, activityId, startedAt])
+  @@index([segmentId, userId, elapsedS, finishedAt])
+  @@index([activityId])
+  @@index([userId])
+  @@map("segment_efforts")
+}
+
+/// Việc so khớp đang chờ: một buổi với mọi đoạn, hoặc một đoạn với mọi buổi.
+model MatchJob {
+  id         BigInt   @id @default(autoincrement())
+  activityId String?  @map("activity_id") @db.Uuid
+  segmentId  String?  @map("segment_id") @db.Uuid
+  attempts   Int      @default(0)
+  runAfter   DateTime @default(now()) @map("run_after") @db.Timestamptz(3)
+  /// Chỉ tên loại lỗi.
+  lastError  String?  @map("last_error")
+
+  activity Activity? @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  segment  Segment?  @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+
+  @@index([runAfter])
+  @@index([activityId])
+  @@index([segmentId])
+  @@map("match_jobs")
 }

@@ -60,13 +60,13 @@ function continuousPath(
   for (const stretch of stretches) {
     for (const part of new Set(stretch.map((point) => point.part))) {
       const points = stretch.filter((point) => point.part === part);
-      const kept = smooth(points).filter((point) => point.kept);
+      const kept = points.filter((point) => point.kept);
       if (
         kept.length >= 2 &&
         kept[0].distanceM - TOLERANCE_M <= fromM &&
         kept[kept.length - 1].distanceM + TOLERANCE_M >= toM
       ) {
-        return kept;
+        return smooth(points).filter((point) => point.kept);
       }
     }
   }
