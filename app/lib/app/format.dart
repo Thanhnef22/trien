@@ -59,6 +59,21 @@ String formatWhen(DateTime time, DateTime now) {
   return '$label ${formatClock(time)}';
 }
 
+/// 5/12/2026.
+String formatDate(DateTime day) => '${day.day}/${day.month}/${day.year}';
+
+/// Độ tính từ hướng bắc, theo chiều kim đồng hồ.
+String formatHeading(double degrees) => const [
+  'bắc',
+  'đông bắc',
+  'đông',
+  'đông nam',
+  'nam',
+  'tây nam',
+  'tây',
+  'tây bắc',
+][(degrees / 45).round() % 8];
+
 const _weekdays = [
   'Thứ Hai',
   'Thứ Ba',

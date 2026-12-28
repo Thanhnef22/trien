@@ -11,6 +11,9 @@ const password = 'mat-khau-cua-an';
 class FakeApi {
   final log = <String>[];
 
+  /// Vị trí app gửi lên khi tìm đoạn đường.
+  String? near;
+
   /// Tên hiển thị theo id. `moi` chưa xác minh email.
   final names = {'an': 'Nguyễn An', 'binh': 'Trần Bình'};
   bool offline = false;
@@ -99,6 +102,16 @@ class FakeApi {
         'status': activities[id]!['ranked'] == true ? effortStatus : 'off',
         'efforts': efforts[id] ?? const <Object>[],
       }),
+      ['segments'] when request.method == 'GET' => _near(request.url),
+      ['segments', final id] when segments[id] == null => error(
+        404,
+        'not_found',
+      ),
+      ['segments', final id] when request.method == 'DELETE' => () {
+        segments.remove(id);
+        return http.Response('', 204);
+      }(),
+      ['segments', final id] => json(segments[id]!),
       ['segments'] when request.method == 'POST' => json(
         segments[body['id'] as String] ??= segment(
           id: body['id'] as String,
@@ -109,6 +122,21 @@ class FakeApi {
       ),
       _ => _me(request.method, body),
     };
+  }
+
+  http.Response _near(Uri url) {
+    near = url.queryParameters['near'];
+    return json({
+      'segments': [
+        for (final segment in segments.values)
+          {
+            for (final key in ['id', 'name', 'sport', 'lengthM'])
+              key: segment[key],
+            'startLat': (segment['points'] as List).first[0],
+            'startLng': (segment['points'] as List).first[1],
+          },
+      ],
+    });
   }
 
   /// Một đoạn thẳng về hướng bắc từ [startLat], như máy chủ trả về.

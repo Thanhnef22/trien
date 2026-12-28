@@ -9,6 +9,7 @@ import '../app/theme.dart';
 import '../data/activity_store.dart';
 import '../data/database.dart';
 import '../data/sync_engine.dart';
+import '../screens/segment_screen.dart';
 import '../segments/segment_api.dart';
 import 'controls.dart';
 
@@ -181,22 +182,28 @@ class _RankingPanelState extends State<RankingPanel> {
             ),
           for (final effort in _result?.efforts ?? const <SegmentEffort>[])
             MergeSemantics(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        effort.segmentName,
-                        style: TrienText.body.copyWith(color: colors.ink),
+              child: InkWell(
+                onTap: () => Navigator.push(
+                  context,
+                  SegmentScreen.route(effort.segmentId),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          effort.segmentName,
+                          style: TrienText.body.copyWith(color: colors.ink),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      formatDuration(effort.elapsed),
-                      style: TrienText.metric.copyWith(color: colors.ink),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Text(
+                        formatDuration(effort.elapsed),
+                        style: TrienText.metric.copyWith(color: colors.ink),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

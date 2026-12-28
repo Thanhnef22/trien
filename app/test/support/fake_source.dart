@@ -7,6 +7,10 @@ class FakeSource implements LocationSource {
   LocationProblem? problem;
   LocationProblem? opened;
   int watched = 0;
+
+  /// Vị trí trả cho [current]; trống thì không bắt được GPS.
+  TrackPoint? here;
+  int asked = 0;
   StreamController<TrackPoint>? _points;
 
   bool get watching => _points?.hasListener ?? false;
@@ -16,6 +20,13 @@ class FakeSource implements LocationSource {
 
   @override
   Future<void> openSettings(LocationProblem problem) async => opened = problem;
+
+  @override
+  Future<TrackPoint> current() async {
+    asked++;
+    if (problem != null || here == null) throw LocationUnavailable(problem);
+    return here!;
+  }
 
   @override
   Stream<TrackPoint> watch(Sport sport) {

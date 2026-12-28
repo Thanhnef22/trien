@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import '../account/account_controller.dart';
 import '../recording/live_recording.dart';
 import '../recording/recording_controller.dart';
-import '../screens/settings_screen.dart';
 import '../screens/detail_screen.dart';
 import '../screens/logbook_screen.dart';
 import '../screens/month_screen.dart';
 import '../screens/record_screen.dart';
+import '../screens/segments_screen.dart';
 import '../screens/today_screen.dart';
 import '../widgets/controls.dart';
 import 'app_scope.dart';
@@ -113,7 +113,7 @@ class _ShellState extends State<Shell> {
           // Không const, để dựng lại được theo ngày mới.
           LogbookScreen(),
           MonthScreen(),
-          const SettingsScreen(),
+          const SegmentsScreen(),
         ],
       ),
       bottomNavigationBar: _Dock(
@@ -199,7 +199,7 @@ class _Dock extends StatelessWidget {
                           tab(1, Icons.menu_book_rounded, 'NHẬT KÝ'),
                           const SizedBox(width: TrienSpace.startButton + 12),
                           tab(2, Icons.layers_rounded, 'THÁNG'),
-                          tab(3, Icons.folder_rounded, 'DỮ LIỆU'),
+                          tab(3, Icons.route_rounded, 'ĐOẠN ĐƯỜNG'),
                         ],
                       ),
                     ),

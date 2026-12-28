@@ -61,16 +61,20 @@ class SegmentSummary {
       name = json['name'] as String,
       sport = Sport.values.byName(json['sport'] as String),
       lengthM = (json['lengthM'] as num).toDouble(),
-      start = (
+      start = TrackPoint(
         lat: (json['startLat'] as num).toDouble(),
         lng: (json['startLng'] as num).toDouble(),
+        accuracy: 0,
+        time: DateTime.utc(2000),
       );
 
   final String id;
   final String name;
   final Sport sport;
   final double lengthM;
-  final ({double lat, double lng}) start;
+
+  /// Chỉ dùng vị trí.
+  final TrackPoint start;
 }
 
 class SegmentDetail {

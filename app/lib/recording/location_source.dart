@@ -8,9 +8,20 @@ import '../track/track_point.dart';
 
 enum LocationProblem { serviceOff, denied, deniedForever, approximateOnly }
 
+/// Không lấy được vị trí; [problem] trống khi có quyền mà chưa bắt được GPS.
+class LocationUnavailable implements Exception {
+  const LocationUnavailable([this.problem]);
+
+  final LocationProblem? problem;
+}
+
 abstract interface class LocationSource {
   /// Xin quyền nếu cần. Trả `null` khi đã sẵn sàng.
   Future<LocationProblem?> prepare();
+
+  /// Hỏi vị trí một lần, xin quyền nếu cần; vị trí gần đúng cũng được.
+  /// Ném [LocationUnavailable].
+  Future<TrackPoint> current();
 
   /// Mở phần cài đặt của máy sửa được [problem].
   Future<void> openSettings(LocationProblem problem);
@@ -22,20 +33,51 @@ abstract interface class LocationSource {
 class GeolocatorSource implements LocationSource {
   const GeolocatorSource();
 
+  static const _patience = Duration(seconds: 15);
+
   @override
-  Future<LocationProblem?> prepare() async {
+  Future<TrackPoint> current() async {
+    if (await _askPermission() case final problem?) {
+      throw LocationUnavailable(problem);
+    }
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw const LocationUnavailable(LocationProblem.serviceOff);
+    }
+    try {
+      return _toPoint(
+        await Geolocator.getCurrentPosition(
+          locationSettings: AndroidSettings(
+            forceLocationManager: true,
+            timeLimit: _patience,
+          ),
+        ),
+      );
+    } on Object {
+      // Trong nhà có thể không bắt được GPS; vị trí cũ vẫn đủ để tìm quanh đây.
+      final last = await Geolocator.getLastKnownPosition(
+        forceAndroidLocationManager: true,
+      );
+      if (last == null) throw const LocationUnavailable();
+      return _toPoint(last);
+    }
+  }
+
+  static Future<LocationProblem?> _askPermission() async {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    switch (permission) {
-      case LocationPermission.deniedForever:
-        return LocationProblem.deniedForever;
-      case LocationPermission.denied || LocationPermission.unableToDetermine:
-        return LocationProblem.denied;
-      case LocationPermission.whileInUse || LocationPermission.always:
-        break;
-    }
+    return switch (permission) {
+      LocationPermission.deniedForever => LocationProblem.deniedForever,
+      LocationPermission.denied ||
+      LocationPermission.unableToDetermine => LocationProblem.denied,
+      LocationPermission.whileInUse || LocationPermission.always => null,
+    };
+  }
+
+  @override
+  Future<LocationProblem?> prepare() async {
+    if (await _askPermission() case final problem?) return problem;
     if (await Geolocator.getLocationAccuracy() ==
         LocationAccuracyStatus.reduced) {
       return LocationProblem.approximateOnly;
@@ -102,36 +144,35 @@ class GeolocatorSource implements LocationSource {
     _ => false,
   };
 
-  static Stream<TrackPoint> _positions() =>
-      Geolocator.getPositionStream(
-        locationSettings: AndroidSettings(
-          accuracy: LocationAccuracy.best,
-          intervalDuration: const Duration(seconds: 1),
-          maxUpdateAge: Duration.zero,
-          useMSLAltitude: true,
-          // Đường mặc định đi qua Google, và báo lỗi ngay nếu người dùng tắt
-          // "Độ chính xác vị trí của Google" dù GPS vẫn bật.
-          forceLocationManager: true,
-          foregroundNotificationConfig: const ForegroundNotificationConfig(
-            notificationTitle: 'Triền đang ghi buổi tập',
-            notificationText: 'Chạm để mở lại',
-            notificationChannelName: 'Ghi buổi tập',
-            notificationIcon: AndroidResource(
-              name: 'ic_notification',
-              defType: 'drawable',
-            ),
-            enableWakeLock: true,
-            setOngoing: true,
-          ),
+  static Stream<TrackPoint> _positions() => Geolocator.getPositionStream(
+    locationSettings: AndroidSettings(
+      accuracy: LocationAccuracy.best,
+      intervalDuration: const Duration(seconds: 1),
+      maxUpdateAge: Duration.zero,
+      useMSLAltitude: true,
+      // Đường mặc định đi qua Google, và báo lỗi ngay nếu người dùng tắt
+      // "Độ chính xác vị trí của Google" dù GPS vẫn bật.
+      forceLocationManager: true,
+      foregroundNotificationConfig: const ForegroundNotificationConfig(
+        notificationTitle: 'Triền đang ghi buổi tập',
+        notificationText: 'Chạm để mở lại',
+        notificationChannelName: 'Ghi buổi tập',
+        notificationIcon: AndroidResource(
+          name: 'ic_notification',
+          defType: 'drawable',
         ),
-      ).map(
-        (position) => TrackPoint(
-          lat: position.latitude,
-          lng: position.longitude,
-          altitude: position.hasAltitude ? position.altitude : null,
-          // Không rõ sai số thì coi như không đáng tin.
-          accuracy: position.hasAccuracy ? position.accuracy : double.infinity,
-          time: position.timestamp.toUtc(),
-        ),
-      );
+        enableWakeLock: true,
+        setOngoing: true,
+      ),
+    ),
+  ).map(_toPoint);
+
+  static TrackPoint _toPoint(Position position) => TrackPoint(
+    lat: position.latitude,
+    lng: position.longitude,
+    altitude: position.hasAltitude ? position.altitude : null,
+    // Không rõ sai số thì coi như không đáng tin.
+    accuracy: position.hasAccuracy ? position.accuracy : double.infinity,
+    time: position.timestamp.toUtc(),
+  );
 }
