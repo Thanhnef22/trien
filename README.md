@@ -1,16 +1,24 @@
 # Triền
 
-App Android ghi buổi chạy, đạp xe và leo núi bằng GPS, rồi dựng đường đi thành **dải địa hình 3D**. Dữ liệu nằm trên máy, không cần tài khoản.
+App Android ghi buổi chạy, đạp xe và leo núi bằng GPS, rồi dựng đường đi thành **dải địa hình 3D**. Tạo một đoạn đường, ai chạy qua cũng được tự tính giờ và xếp hạng.
 
-Viết bằng Flutter. Phần 3D tự vẽ bằng `CustomPainter`, không dùng thư viện đồ họa.
+App viết bằng Flutter, phần 3D tự vẽ bằng `CustomPainter`. Backend viết bằng NestJS và PostGIS.
+
+Không có tài khoản vẫn ghi và xem lại buổi tập như thường. Khi đó dữ liệu chỉ nằm trên máy và app không gọi mạng. Tài khoản chỉ cần để sao lưu, đồng bộ và xếp hạng.
 
 | Hôm nay | Đang ghi | Chi tiết | Tháng |
 |---|---|---|---|
 | ![Hôm nay](docs/images/today.png) | ![Đang ghi](docs/images/recording.png) | ![Chi tiết](docs/images/detail.png) | ![Tháng](docs/images/month.png) |
 
-| Nhật ký | Dữ liệu | Hôm nay, chế độ tối | Chi tiết, chế độ tối |
+| Tìm đoạn đường | Bảng xếp hạng | Bảng xếp hạng, chế độ tối | Tạo đoạn đường |
 |---|---|---|---|
-| ![Nhật ký](docs/images/logbook.png) | ![Dữ liệu](docs/images/data.png) | ![Hôm nay tối](docs/images/today-dark.png) | ![Chi tiết tối](docs/images/detail-dark.png) |
+| ![Tìm đoạn đường](docs/images/segments.png) | ![Bảng xếp hạng](docs/images/segment.png) | ![Bảng xếp hạng tối](docs/images/segment-dark.png) | ![Tạo đoạn đường](docs/images/new-segment.png) |
+
+| Nhật ký | Hôm nay, chế độ tối | Chi tiết, chế độ tối |
+|---|---|---|
+| ![Nhật ký](docs/images/logbook.png) | ![Hôm nay tối](docs/images/today-dark.png) | ![Chi tiết tối](docs/images/detail-dark.png) |
+
+Tên người và đường chạy trong ảnh là dữ liệu mẫu.
 
 ## Tính năng
 
@@ -19,11 +27,22 @@ Viết bằng Flutter. Phần 3D tự vẽ bằng `CustomPainter`, không dùng 
 - Dải 3D xoay được, biểu đồ độ cao, pace từng km.
 - Thống kê tuần và tháng, mỗi ngày là một cột 3D.
 - Nhập và xuất GPX. Nhập trùng thì báo.
+- Đăng nhập để sao lưu và đồng bộ nhiều máy. Mất mạng vẫn ghi được, có mạng thì tự gửi.
+- Tạo đoạn đường từ buổi tập, tìm đoạn quanh chỗ đang đứng, xem bảng xếp hạng.
+- Buổi tập mặc định riêng tư. Chỉ buổi tự bật xếp hạng mới lên bảng, và người khác chỉ thấy tên hiển thị, thành tích, ngày.
 - Giao diện sáng và tối, dùng được với trình đọc màn hình và chữ phóng to.
 
 ## Chạy thử
 
-Cần Flutter 3.47.4 và Android SDK 37.
+Backend chỉ cần Docker. Lệnh này chạy PostGIS, API và hộp thư thử:
+
+```powershell
+docker compose -f backend/docker-compose.yml --profile full up -d --wait
+```
+
+Thư chứa mã xác nhận xem ở `http://localhost:8026`. Chi tiết và dữ liệu mẫu ở [backend/README.md](backend/README.md).
+
+App cần Flutter 3.47.4 và Android SDK 37. Bản debug trên máy ảo tự gọi API ở máy tính. Không chạy backend thì app vẫn dùng được khi chưa đăng nhập.
 
 ```powershell
 cd app
@@ -42,10 +61,11 @@ Kiểm tra:
 ```powershell
 flutter analyze
 flutter test
+flutter test test_server
 flutter test integration_test
 ```
 
-Lệnh cuối cần máy ảo hoặc điện thoại đang kết nối. Ảnh chuẩn của dải 3D chỉ so trên Windows, vì mỗi hệ điều hành vẽ chữ hơi khác.
+`test_server` cho hai "điện thoại" chạy cùng một đoạn trên backend thật, nên cần lệnh Docker ở trên. `integration_test` cần máy ảo hoặc điện thoại đang kết nối. Ảnh chuẩn của dải 3D chỉ so trên Windows, vì mỗi hệ điều hành vẽ chữ hơi khác.
 
 ## Cách hoạt động
 
@@ -58,6 +78,11 @@ flowchart LR
   GPX[Tệp GPX] <--> DB
   DB --> S[TrackSummary<br/>quãng đường, leo, pace]
   S --> V[Dải 3D, biểu đồ, thống kê]
+  DB <-->|hàng đợi, khi đã đăng nhập| Y[SyncEngine]
+  Y <-->|HTTPS, gzip| API[API NestJS]
+  API <--> PG[(PostgreSQL<br/>PostGIS)]
+  PG -->|match_jobs| W[MatchWorker<br/>so khớp ở nền]
+  W -->|thành tích| PG
 ```
 
 Database giữ **điểm GPS gốc**. Dải 3D, biểu đồ và pace từng km được tính lại từ điểm gốc mỗi lần mở. Tổng quãng đường và độ cao leo được lưu một lần khi kết thúc buổi, để danh sách và thống kê mở nhanh.
@@ -76,7 +101,42 @@ GPS điện thoại luôn có nhiễu. Cộng thẳng các điểm lại thì đ
 
 Đường chạy được chia lại thành tối đa 200 vách, chiếu nghiêng lên mặt đĩa, xếp từ xa đến gần rồi vẽ bằng `drawVertices`. Độ sáng của vách tính theo góc với hướng nắng. Phần tính hình tách khỏi phần vẽ nên test được mà không cần màn hình.
 
+### Đồng bộ
+
+App luôn ghi vào SQLite trước. Mỗi thay đổi vào một hàng đợi trong cùng giao dịch, rồi `SyncEngine` gửi lần lượt. Id do app tạo, nên mất phản hồi rồi gửi lại vẫn chỉ có một bản. Máy chủ đánh số mỗi thay đổi, máy khác chỉ hỏi phần mới hơn số đã có.
+
+### So khớp đoạn đường
+
+1. **PostGIS chọn ứng viên.** Lấy các buổi cùng môn đi cách cả hai đầu đoạn không quá 30 m, bằng chỉ mục GiST.
+2. **Tìm lúc qua vạch.** Vạch là vòng tròn bán kính 25 m quanh mỗi đầu. Thời điểm qua vạch được nội suy giữa hai điểm GPS.
+3. **Kiểm tra đường đi.** Ít nhất 95% số mẫu của đoạn phải khớp trong 25 m và đúng thứ tự, tính bằng quy hoạch động. Nhờ vậy chạy ngược chiều hay đi tắt không được tính.
+4. **Kiểm tra chiều dài và tốc độ.** Chiều dài lệch không quá 15%, đo trên đường đã làm mượt, vì nhiễu GPS làm đường thô dài ra. Mất tín hiệu quá 30 giây hoặc quá nhanh so với môn tập thì loại.
+
+Tạm dừng vẫn tính giờ. Chạy nhiều vòng thì mỗi vòng là một thành tích. Buổi nhập từ GPX không được xếp hạng vì tệp có thể bị sửa.
+
+App và máy chủ bỏ 200 m quanh nơi bắt đầu và kết thúc trước khi so khớp hay tạo đoạn, để không lộ nhà.
+
+### Tốc độ
+
+Đo với 200 người, 5.000 buổi (mỗi buổi 5 km, mỗi giây một điểm) và 40 đoạn:
+
+| Việc | Thường gặp (trung vị) | 95% số lần dưới |
+|---|---|---|
+| So khớp một buổi với mọi đoạn | 18 ms | 21 ms |
+| Mở một đoạn và bảng xếp hạng | 6 ms | 7 ms |
+| Tìm đoạn quanh đây | 4 ms | 4 ms |
+| Tạo đoạn mới | 14 ms | 16 ms |
+| So đoạn mới với các buổi đã có, chạy ở nền | 1,6 giây | 2,0 giây |
+
+Máy đo: Core i7-11800H, RAM 16 GB, Windows 11. Database chạy trong Docker, API chạy cùng máy, từng yêu cầu một. Đây không phải thử tải nhiều người cùng lúc. Chạy lại bằng `npm run seed:demo`.
+
 ## Giới hạn
+
+- **Ngưỡng so khớp mới thử trên đường mô phỏng.** Với GPS nhiễu 10 m, có thể bỏ sót tới khoảng 7% lần chạy đúng tuyến, tùy đoạn gốc được ghi sạch đến đâu.
+- Đi vòng thêm dưới 15% chiều dài vẫn được tính. Đứng chờ ngay vạch đầu có thể bị cộng cả giờ chờ.
+- Người rành kỹ thuật có thể gửi dữ liệu giả lên bảng xếp hạng.
+- Đoạn đường không có bản đồ nền, chỉ có khoảng cách, hướng đi và dải 3D.
+- Backend mới chạy trên máy cá nhân, chưa đưa lên Internet. Bản phát hành cần `--dart-define=API_URL=https://...`; thiếu thì app chạy như chưa có máy chủ.
 
 - **Vuốt app khỏi danh sách gần đây thì việc ghi dừng.** Mở lại vẫn khôi phục được phần đã ghi. Muốn ghi tiếp cả lúc đó cần viết thêm dịch vụ nền bằng Kotlin.
 - **Nếu tắt rồi bật lại vị trí lúc app đang ẩn, phải mở lại app thì mới ghi tiếp.** Android không cho app ẩn tự bắt đầu lại việc ghi vị trí.
@@ -86,9 +146,10 @@ GPS điện thoại luôn có nhiễu. Cộng thẳng các điểm lại thì đ
 
 ## Tiếp theo
 
-Chặng 2 thêm backend NestJS và PostGIS: người dùng tạo đoạn đường, ai chạy qua cũng được tự tính giờ và xếp hạng. Chi tiết ở [tài liệu thiết kế](docs/superpowers/specs/2026-12-27-trien-design.md).
+Chạy thử ngoài trời để chỉnh ngưỡng, rồi đưa backend lên mạng. Lý do của các lựa chọn nằm ở [tài liệu thiết kế](docs/superpowers/specs/2026-12-27-trien-design.md) và [kế hoạch chặng 2](docs/superpowers/plans/2026-12-28-trien-chang-2.md).
 
 ## Nguồn
 
+- Phần tài khoản ở backend và lớp gọi API trong app chép từ QLCT, một dự án khác của cùng tác giả, rồi sửa lại.
 - Giao diện tham khảo thiết kế **Ribbon Relief** của [Stringers](https://stringers.io/en/styles/?pick=ribbon-relief). Phần code và nội dung tiếng Việt được viết riêng cho dự án này.
 - Font Barlow Condensed, Inter và JetBrains Mono, giấy phép OFL.
