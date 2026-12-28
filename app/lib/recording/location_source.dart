@@ -1,5 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:permission_handler/permission_handler.dart' hide ServiceStatus;
 
 import '../track/track_point.dart';
 
@@ -51,18 +54,72 @@ class GeolocatorSource implements LocationSource {
       ? Geolocator.openLocationSettings()
       : Geolocator.openAppSettings();
 
+  /// Android bỏ đăng ký khi vị trí bị tắt, nên phải tự đăng ký lại. Android
+  /// cũng cấm bắt đầu ghi khi app đang ẩn, nên lúc đó phải chờ app hiện lại.
   @override
-  Stream<TrackPoint> watch(Sport sport) =>
+  Stream<TrackPoint> watch(Sport sport) {
+    late final StreamController<TrackPoint> points;
+    StreamSubscription<TrackPoint>? positions;
+    StreamSubscription<ServiceStatus>? status;
+    AppLifecycleListener? lifecycle;
+    var lost = false;
+
+    void listen() => positions = _positions().listen(
+      points.add,
+      onError: (Object error) {
+        lost = true;
+        points.addError(error);
+      },
+    );
+    Future<void> listenAgain() async {
+      if (!lost || _hidden) return;
+      lost = false;
+      await positions?.cancel();
+      if (points.hasListener) listen();
+    }
+
+    points = StreamController(
+      onListen: () {
+        listen();
+        status = Geolocator.getServiceStatusStream()
+            .where((status) => status == ServiceStatus.enabled)
+            .listen((_) => listenAgain());
+        lifecycle = AppLifecycleListener(onResume: listenAgain);
+      },
+      onCancel: () async {
+        lifecycle?.dispose();
+        await status?.cancel();
+        await positions?.cancel();
+      },
+    );
+    return points.stream;
+  }
+
+  static bool get _hidden => switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => true,
+    _ => false,
+  };
+
+  static Stream<TrackPoint> _positions() =>
       Geolocator.getPositionStream(
         locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.best,
           intervalDuration: const Duration(seconds: 1),
           maxUpdateAge: Duration.zero,
           useMSLAltitude: true,
+          // Đường mặc định đi qua Google, và báo lỗi ngay nếu người dùng tắt
+          // "Độ chính xác vị trí của Google" dù GPS vẫn bật.
+          forceLocationManager: true,
           foregroundNotificationConfig: const ForegroundNotificationConfig(
             notificationTitle: 'Triền đang ghi buổi tập',
             notificationText: 'Chạm để mở lại',
             notificationChannelName: 'Ghi buổi tập',
+            notificationIcon: AndroidResource(
+              name: 'ic_notification',
+              defType: 'drawable',
+            ),
             enableWakeLock: true,
             setOngoing: true,
           ),
