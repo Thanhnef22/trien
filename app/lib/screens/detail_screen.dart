@@ -105,9 +105,13 @@ class _Detail extends StatelessWidget {
 
   Future<void> _rename(BuildContext context) async {
     final store = AppScope.of(context).store;
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => _RenameDialog(name: activity.name),
+    final name = await askText(
+      context,
+      title: 'Đổi tên',
+      label: 'Tên buổi tập',
+      yes: 'Lưu tên',
+      initial: activity.name,
+      maxLength: maxNameLength,
     );
     if (name == null) return;
     try {
@@ -439,57 +443,4 @@ class _Splits extends StatelessWidget {
       ],
     );
   }
-}
-
-class _RenameDialog extends StatefulWidget {
-  const _RenameDialog({required this.name});
-
-  final String name;
-
-  @override
-  State<_RenameDialog> createState() => _RenameDialogState();
-}
-
-class _RenameDialogState extends State<_RenameDialog> {
-  late final _text = TextEditingController(text: widget.name);
-
-  String get _name => _text.text.trim().replaceAll(RegExp(r'\s+'), ' ');
-
-  void _save() {
-    if (_name.isNotEmpty) Navigator.pop(context, _name);
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: TrienColors.of(context).surface,
-    scrollable: true,
-    title: const Text('Đổi tên', style: TrienText.outingName),
-    content: TextField(
-      controller: _text,
-      autofocus: true,
-      maxLength: maxNameLength,
-      textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(labelText: 'Tên buổi tập'),
-      onSubmitted: (_) => _save(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Hủy'),
-      ),
-      ListenableBuilder(
-        listenable: _text,
-        builder: (context, _) => TextButton(
-          onPressed: _name.isEmpty ? null : _save,
-          child: const Text('Lưu tên'),
-        ),
-      ),
-    ],
-  );
 }

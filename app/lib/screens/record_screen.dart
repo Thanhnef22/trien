@@ -394,8 +394,11 @@ class _ProblemPanel extends StatelessWidget {
       action: 'Bật vị trí',
       onAction: onOpenSettings,
     ),
-    LocationProblem.denied => const _Notice(
-      'Triền cần quyền vị trí để ghi đường chạy. Dữ liệu chỉ nằm trên máy này.',
+    LocationProblem.denied => _Notice(
+      AppScope.of(context).account.user == null
+          ? 'Triền cần quyền vị trí để ghi đường chạy. Dữ liệu chỉ nằm trên '
+                'máy này.'
+          : 'Triền cần quyền vị trí để ghi đường chạy.',
     ),
     LocationProblem.deniedForever => _Notice(
       'Quyền vị trí đang bị chặn. Hãy cho phép trong cài đặt của máy.',

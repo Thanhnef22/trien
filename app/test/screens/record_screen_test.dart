@@ -64,6 +64,18 @@ void main() {
     expect(app.recording.phase, RecordingPhase.recording);
   });
 
+  appTest(
+    'đã đăng nhập thì không nói dữ liệu chỉ nằm trên máy',
+    signedInAs: 'an',
+    (tester, app) async {
+      app.source.problem = LocationProblem.denied;
+      await app.open(home: screen);
+      await app.tap(find.text('Bắt đầu'));
+      expect(find.textContaining('Triền cần quyền vị trí'), findsOneWidget);
+      expect(find.textContaining('chỉ nằm trên máy này'), findsNothing);
+    },
+  );
+
   appTest('mỗi loại lỗi vị trí có câu riêng', (tester, app) async {
     await app.open(home: screen);
     for (final (problem, text) in [

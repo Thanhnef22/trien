@@ -13,6 +13,7 @@ import '../widgets/loaded.dart';
 import '../widgets/sky.dart';
 import '../widgets/sport.dart';
 import 'detail_screen.dart';
+import 'settings_screen.dart';
 
 /// Buổi tập gần nhất và tổng của tuần này.
 class TodayScreen extends StatelessWidget {
@@ -58,17 +59,28 @@ class TodayScreen extends StatelessWidget {
         TrienSpace.titleMargin,
         0,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            formatDay(AppScope.of(context).now()).toUpperCase(),
-            style: TrienText.legend.copyWith(color: colors.secondary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  formatDay(AppScope.of(context).now()).toUpperCase(),
+                  style: TrienText.legend.copyWith(color: colors.secondary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Buổi gần nhất',
+                  style: TrienText.outingName.copyWith(color: colors.ink),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Buổi gần nhất',
-            style: TrienText.outingName.copyWith(color: colors.ink),
+          RoundButton(
+            icon: Icons.settings_rounded,
+            tooltip: 'Cài đặt',
+            onPressed: () => Navigator.push(context, SettingsScreen.route()),
           ),
         ],
       ),
