@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { notFound } from '../common/record';
 import { PrismaService } from '../database/prisma.service';
 import type { Activity, Prisma } from '../generated/prisma/client';
+import { hasFailed, MatchWorker } from '../segments/match-worker';
 import { ChangesService } from '../sync/changes.service';
 import {
   type AcceptedPoint,
@@ -11,6 +12,7 @@ import {
 } from '../track/track';
 import { movingMs, packTrack, toPoints } from '../track/track-data';
 import {
+  type ActivityEfforts,
   type ActivityRecord,
   type EditActivityInput,
   importedNotRankable,
@@ -24,10 +26,11 @@ export class ActivitiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly changes: ChangesService,
+    private readonly worker: MatchWorker,
   ) {}
 
   /** Buổi tập không đổi sau khi lưu, nên gửi lại chỉ trả bản đang có. */
-  save(
+  async save(
     userId: string,
     id: string,
     input: SaveActivityInput,
@@ -39,7 +42,7 @@ export class ActivitiesService {
     const openPath = toMultiLine(openStretches(points, accepted));
     const data = packTrack(input);
 
-    return this.changes.run(userId, async (tx, revision) => {
+    const record = await this.changes.run(userId, async (tx, revision) => {
       const current = await tx.activity.findUnique({ where: { id } });
       if (current) {
         return toActivityRecord(usable(own(current, userId)));
@@ -64,24 +67,35 @@ export class ActivitiesService {
         INSERT INTO activity_tracks (activity_id, data, open_path)
         VALUES (${id}::uuid, ${data},
           ST_GeomFromGeoJSON(${openPath}::text)::geography)`;
+      if (ranked) await tx.matchJob.create({ data: { activityId: id } });
       return toActivityRecord(saved);
     });
+    this.worker.wake();
+    return record;
   }
 
-  edit(
+  async edit(
     userId: string,
     id: string,
     input: EditActivityInput,
   ): Promise<ActivityRecord> {
-    return this.changes.run(userId, async (tx, revision) => {
+    const record = await this.changes.run(userId, async (tx, revision) => {
       const current = usable(await this.find(tx, userId, id));
       if (input.ranked && current.imported) throw importedNotRankable(current);
       const saved = await tx.activity.update({
         where: { id },
         data: { ...input, revision },
       });
+      if (saved.ranked !== current.ranked) {
+        await unrank(tx, id);
+        if (saved.ranked) {
+          await tx.matchJob.create({ data: { activityId: id } });
+        }
+      }
       return toActivityRecord(saved);
     });
+    this.worker.wake();
+    return record;
   }
 
   /** Xóa hẳn đường đi và mọi chi tiết; chỉ giữ dấu xóa cho máy khác. */
@@ -89,6 +103,7 @@ export class ActivitiesService {
     return this.changes.run(userId, async (tx, revision) => {
       const current = await this.find(tx, userId, id);
       if (current.deletedAt) return;
+      await unrank(tx, id);
       await tx.activityTrack.deleteMany({ where: { activityId: id } });
       await tx.activity.update({
         where: { id },
@@ -103,6 +118,32 @@ export class ActivitiesService {
         },
       });
     });
+  }
+
+  async efforts(userId: string, id: string): Promise<ActivityEfforts> {
+    const activity = await this.prisma.activity.findFirst({
+      where: { id, userId, deletedAt: null },
+      include: {
+        matchJobs: true,
+        efforts: {
+          include: { segment: { select: { name: true } } },
+          orderBy: { startedAt: 'asc' },
+        },
+      },
+    });
+    if (!activity) throw notFound();
+    const { ranked, matchJobs } = activity;
+    const working = matchJobs.some((job) => !hasFailed(job));
+    const waiting = working ? 'pending' : matchJobs.length ? 'failed' : 'done';
+    return {
+      status: ranked ? waiting : 'off',
+      efforts: activity.efforts.map((effort) => ({
+        segmentId: effort.segmentId,
+        segmentName: effort.segment.name,
+        elapsedS: effort.elapsedS,
+        startedAt: effort.startedAt.toISOString(),
+      })),
+    };
   }
 
   /** JSON còn nén gzip. */
@@ -122,6 +163,15 @@ export class ActivitiesService {
   ): Promise<Activity> {
     return own(await tx.activity.findUnique({ where: { id } }), userId);
   }
+}
+
+/** Rời mọi bảng xếp hạng ngay, và bỏ các việc đang chờ. */
+async function unrank(
+  tx: Prisma.TransactionClient,
+  activityId: string,
+): Promise<void> {
+  await tx.segmentEffort.deleteMany({ where: { activityId } });
+  await tx.matchJob.deleteMany({ where: { activityId } });
 }
 
 function own(activity: Activity | null, userId: string): Activity {

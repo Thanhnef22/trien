@@ -18,6 +18,7 @@ import { idSchema } from '../common/record';
 import type { User } from '../generated/prisma/client';
 import { ActivitiesService } from './activities.service';
 import {
+  type ActivityEfforts,
   type ActivityRecord,
   type EditActivityInput,
   editActivitySchema,
@@ -57,6 +58,14 @@ export class ActivitiesController {
     @Param('id', { schema: idSchema }) id: string,
   ): Promise<void> {
     return this.activities.remove(user.id, id);
+  }
+
+  @Get('efforts')
+  efforts(
+    @CurrentUser() user: User,
+    @Param('id', { schema: idSchema }) id: string,
+  ): Promise<ActivityEfforts> {
+    return this.activities.efforts(user.id, id);
   }
 
   @Get('track')
