@@ -15,6 +15,7 @@ import 'package:trien/data/database.dart';
 import 'package:trien/data/sync_engine.dart';
 import 'package:trien/main.dart';
 import 'package:trien/recording/recording_controller.dart';
+import 'package:trien/segments/segment_api.dart';
 
 import 'activities.dart';
 import 'fake_api.dart';
@@ -156,6 +157,7 @@ void appTest(
         activities,
         RecordingController(activities, source, now: now),
         sync: user == null ? null : SyncEngine(database, api),
+        segments: user == null ? null : SegmentApi(api),
       );
       return workspaces[user?.id] = workspace;
     },
@@ -184,7 +186,13 @@ void appTest(
 
 /// Đóng ở cuối test, vì đóng database trong giờ giả sẽ chờ mãi.
 class _TestWorkspace extends Workspace {
-  _TestWorkspace(super.database, super.store, super.recording, {super.sync});
+  _TestWorkspace(
+    super.database,
+    super.store,
+    super.recording, {
+    super.sync,
+    super.segments,
+  });
 
   @override
   Future<void> close() async {}

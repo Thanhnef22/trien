@@ -4,22 +4,37 @@ import 'package:flutter/material.dart';
 
 import '../app/format.dart';
 import '../app/theme.dart';
+import '../track/privacy.dart';
 import '../track/track_point.dart';
 import '../track/track_summary.dart';
 
 /// Dải địa hình trải phẳng: ngang là quãng đường, dọc là độ cao.
 class ProfileChart extends StatelessWidget {
-  const ProfileChart({required this.summary, required this.sport, super.key});
+  const ProfileChart({
+    required this.summary,
+    required this.sport,
+    this.open,
+    this.selection,
+    super.key,
+  });
 
   final TrackSummary summary;
   final Sport sport;
 
+  /// Phần được chọn; ngoài các khoảng này thì tô mờ.
+  final List<OpenRange>? open;
+  final OpenRange? selection;
+
   @override
   Widget build(BuildContext context) {
     final colors = TrienColors.of(context);
+    final hasAltitude = summary.altitudes.any((altitude) => altitude != null);
     final spots = [
       for (final (index, kept) in summary.kept.indexed)
-        if (summary.altitudes[index] case final altitude?)
+        // Để chọn khoảng thì đường phẳng vẫn cần hơn là không có gì.
+        if (summary.altitudes[index] ??
+                (hasAltitude || open == null ? null : 0.0)
+            case final altitude?)
           Offset(kept.distanceM, altitude),
     ];
     if (spots.length < 2 || summary.distanceM <= 0) {
@@ -35,9 +50,10 @@ class ProfileChart extends StatelessWidget {
     final high = spots.map((spot) => spot.dy).reduce(max);
     return Semantics(
       image: true,
-      label:
-          'Biểu đồ độ cao, thấp nhất ${formatMetres(low)} mét, '
-          'cao nhất ${formatMetres(high)} mét',
+      label: hasAltitude
+          ? 'Biểu đồ độ cao, thấp nhất ${formatMetres(low)} mét, '
+                'cao nhất ${formatMetres(high)} mét'
+          : 'Biểu đồ quãng đường, buổi này không có độ cao',
       child: SizedBox(
         height: 130,
         width: double.infinity,
@@ -48,6 +64,8 @@ class ProfileChart extends StatelessWidget {
             high: high,
             distanceM: summary.distanceM,
             sport: sport,
+            open: open,
+            selection: selection,
             colors: colors,
             scaler: MediaQuery.textScalerOf(context),
           ),
@@ -64,6 +82,8 @@ class _ProfilePainter extends CustomPainter {
     required this.high,
     required this.distanceM,
     required this.sport,
+    required this.open,
+    required this.selection,
     required this.colors,
     required this.scaler,
   });
@@ -73,6 +93,8 @@ class _ProfilePainter extends CustomPainter {
   final double high;
   final double distanceM;
   final Sport sport;
+  final List<OpenRange>? open;
+  final OpenRange? selection;
   final TrienColors colors;
   final TextScaler scaler;
 
@@ -117,6 +139,27 @@ class _ProfilePainter extends CustomPainter {
           ..strokeWidth = 1.5
           ..color = colors.surface.withValues(alpha: 0.8),
       );
+
+    double x(double metres) => metres / distanceM * size.width;
+    if (open case final open?) {
+      final veil = Paint()..color = colors.surface.withValues(alpha: 0.72);
+      var closedFrom = 0.0;
+      for (final (:fromM, :toM) in [
+        ...open,
+        (fromM: distanceM, toM: distanceM),
+      ]) {
+        canvas.drawRect(Rect.fromLTRB(x(closedFrom), 0, x(fromM), base), veil);
+        closedFrom = toM;
+      }
+    }
+    if (selection case (:final fromM, :final toM)) {
+      final edge = Paint()
+        ..color = colors.ink
+        ..strokeWidth = 1.5;
+      for (final metres in [fromM, toM]) {
+        canvas.drawLine(Offset(x(metres), 0), Offset(x(metres), base), edge);
+      }
+    }
 
     final summit = at(spots.reduce((a, b) => b.dy > a.dy ? b : a));
     canvas
@@ -164,5 +207,8 @@ class _ProfilePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ProfilePainter old) =>
-      old.spots != spots || old.colors != colors || old.scaler != scaler;
+      old.spots != spots ||
+      old.selection != selection ||
+      old.colors != colors ||
+      old.scaler != scaler;
 }

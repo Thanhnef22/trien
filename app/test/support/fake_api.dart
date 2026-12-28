@@ -19,6 +19,12 @@ class FakeApi {
   /// Buổi tập trên máy chủ, gồm cả dấu xóa, và đường đi của chúng.
   final activities = <String, Map<String, dynamic>>{};
   final tracks = <String, Map<String, dynamic>>{};
+
+  /// Đoạn đường theo id, và thành tích theo id buổi tập.
+  final segments = <String, Map<String, dynamic>>{};
+  final efforts = <String, List<Map<String, dynamic>>>{};
+  String effortStatus = 'done';
+
   int _revision = 0;
   String? _rejectNextPut;
   bool _loseNextResponse = false;
@@ -89,9 +95,44 @@ class FakeApi {
       ['activities', final id] => _activity(request.method, id, body),
       ['activities', final id, 'track'] =>
         tracks[id] == null ? error(404, 'not_found') : json(tracks[id]!),
+      ['activities', final id, 'efforts'] => json({
+        'status': activities[id]!['ranked'] == true ? effortStatus : 'off',
+        'efforts': efforts[id] ?? const <Object>[],
+      }),
+      ['segments'] when request.method == 'POST' => json(
+        segments[body['id'] as String] ??= segment(
+          id: body['id'] as String,
+          name: body['name'] as String,
+          lengthM: (body['toM'] as num) - (body['fromM'] as num),
+        ),
+        201,
+      ),
       _ => _me(request.method, body),
     };
   }
+
+  /// Một đoạn thẳng về hướng bắc từ [startLat], như máy chủ trả về.
+  static Map<String, dynamic> segment({
+    String id = 'doan-1',
+    String name = 'Dốc cầu',
+    num lengthM = 600,
+    double startLat = 21,
+  }) => {
+    'id': id,
+    'name': name,
+    'sport': 'run',
+    'lengthM': lengthM,
+    'points': [
+      for (var i = 0; i <= lengthM / 10; i++)
+        [startLat + i * 10 / 111194.9266, 105.8, 10 + i % 20],
+    ],
+    'creatorName': 'Nguyễn An',
+    'canDelete': true,
+    'matching': false,
+    'leaderboard': <Object>[],
+    'me': null,
+    'myEfforts': <Object>[],
+  };
 
   http.Response _sync(int since) {
     final changed =
