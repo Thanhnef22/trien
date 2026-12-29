@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +37,19 @@ class FakeVoice extends Voice {
   Future<void> speak(String text) async => said.add(text);
 }
 
+/// Ghi lại địa chỉ ảnh bản đồ app định tải; không gọi mạng.
+class FakeTiles extends TileProvider {
+  FakeTiles(this.asked);
+
+  final List<String> asked;
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    asked.add(getTileUrl(coordinates, options));
+    return MemoryImage(TileProvider.transparentImage);
+  }
+}
+
 class Harness {
   Harness._(
     this.tester,
@@ -56,6 +70,7 @@ class Harness {
   final FakeApi server;
   final Options options;
   final FakeVoice voice;
+  final tiles = (asked: <String>[]);
 
   ActivityStore get store => account.workspace.store;
   RecordingController get recording => account.workspace.recording;
@@ -69,6 +84,7 @@ class Harness {
         theme: theme,
         options: options,
         now: now,
+        mapTiles: () => FakeTiles(tiles.asked),
         child: TrienApp(home: home),
       ),
     );

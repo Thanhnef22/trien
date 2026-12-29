@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../account/account_errors.dart';
 import '../app/app_scope.dart';
@@ -14,6 +15,7 @@ import '../widgets/controls.dart';
 import '../widgets/figure.dart';
 import '../widgets/sky.dart';
 import '../widgets/sport.dart';
+import '../widgets/track_map.dart';
 import 'detail_screen.dart';
 
 /// Một đoạn đường và bảng xếp hạng của nó.
@@ -228,6 +230,19 @@ class _SegmentScreenState extends State<SegmentScreen> {
               ),
               const SizedBox(width: 12),
               Figure(formatKm(segment.lengthM, decimals: 2), unit: 'km'),
+            ],
+          ),
+        ),
+        const SizedBox(height: TrienSpace.cardGap),
+        MapPanel(
+          MapContent(
+            title: segment.name,
+            color: TrienColors.light.ramp(segment.sport).$2,
+            lines: [
+              [
+                for (final point in segment.points)
+                  LatLng(point.lat, point.lng),
+              ],
             ],
           ),
         ),

@@ -95,6 +95,9 @@ void main() {
 
   appTest('đổi sáng tối được nhớ lại', (tester, app) async {
     await app.open(home: const Scaffold(body: SettingsScreen()));
+    await tester.scrollUntilVisible(find.text('Tối'), 200);
+    await tester.ensureVisible(find.text('Tối'));
+    await app.settle();
     await app.tap(find.text('Tối'));
     expect(app.theme.mode, ThemeMode.dark);
     final again = ThemeController(await SharedPreferences.getInstance());
@@ -109,6 +112,7 @@ void main() {
       home: const Scaffold(body: SettingsScreen()),
       textScale: 1.3,
     );
+    await tester.scrollUntilVisible(find.text('Giấy phép mã nguồn mở'), 200);
     expect(tester.takeException(), isNull);
   });
 
@@ -118,10 +122,15 @@ void main() {
   ) async {
     await app.open();
     await app.tap(find.byTooltip('Cài đặt'));
-    for (final title in ['Nhập buổi tập', 'Giao diện', 'Tài khoản']) {
-      expect(find.text(title), findsOneWidget);
+    for (final title in ['Tài khoản', 'Nhập buổi tập', 'Giao diện']) {
+      await tester.scrollUntilVisible(find.text(title), 200);
     }
-    expect(find.textContaining('chỉ nằm trên máy này'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('chỉ nằm trên máy này'),
+      200,
+    );
+    await tester.fling(find.byType(ListView).last, const Offset(0, 2000), 5000);
+    await app.settle();
     await app.tap(find.byTooltip('Quay lại'));
     expect(find.byTooltip('Cài đặt'), findsOneWidget);
   });

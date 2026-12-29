@@ -38,8 +38,10 @@ describe('tính thành tích', () => {
     api.call('patch', `/activities/${id}`, token, { ranked }).expect(200);
   const count = () => api.prisma.segmentEffort.count();
   /** Bỏ qua thời gian chờ tới lần thử sau. */
+  // Lùi một giây: cột chỉ lưu tới mili giây nên `now()` có thể bị làm tròn lên.
   const skipWait = () =>
-    api.prisma.$executeRaw`UPDATE match_jobs SET run_after = now()`;
+    api.prisma
+      .$executeRaw`UPDATE match_jobs SET run_after = now() - interval '1 second'`;
   const breakTrack = (activityId: string) =>
     api.prisma.activityTrack.update({
       where: { activityId },

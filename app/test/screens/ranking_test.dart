@@ -217,6 +217,9 @@ void main() {
     (tester, app) async {
       app.server.effortStatus = 'failed';
       await open(app, await recordRun(app.store), textScale: 1.3);
+      await tester.scrollUntilVisible(find.byType(Switch), 200);
+      await tester.ensureVisible(find.byType(Switch));
+      await app.settle();
       await app.tap(find.byType(Switch));
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
       await app.settle();

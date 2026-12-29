@@ -21,6 +21,7 @@ import '../widgets/profile_chart.dart';
 import '../widgets/ranking_panel.dart';
 import '../widgets/sky.dart';
 import '../widgets/sport.dart';
+import '../widgets/track_map.dart';
 import 'new_segment_screen.dart';
 
 typedef ShareFile = Future<void> Function(String name, String contents);
@@ -309,6 +310,16 @@ class _Detail extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: TrienSpace.cardGap),
+              if (summary.kept.isNotEmpty) ...[
+                MapPanel(
+                  MapContent.track(
+                    activity.name,
+                    summary,
+                    color: TrienColors.light.ramp(sport).$2,
+                  ),
+                ),
+                const SizedBox(height: TrienSpace.cardGap),
+              ],
               if (activity.uploadError != null) ...[
                 Panel(
                   child: Text(
