@@ -6,7 +6,12 @@ import type { Sport } from '../generated/prisma/client';
 import { acceptPoints, openStretches } from '../track/track';
 import { unpackTrack } from '../track/track-data';
 import { buildSegment } from './build-segment';
-import { readStandings, type Standings } from './leaderboard';
+import {
+  type MyRecord,
+  readRecords,
+  readStandings,
+  type Standings,
+} from './leaderboard';
 import type { SegmentPoint } from './match';
 import { hasFailed, MatchWorker } from './match-worker';
 import type { CreateSegmentInput, NearQuery } from './segments.schemas';
@@ -78,6 +83,10 @@ export class SegmentsService {
       WHERE ST_DWithin(start_point, here, ${NEAR_M})
       ORDER BY start_point <-> here, id
       LIMIT ${NEAR_COUNT}`;
+  }
+
+  records(userId: string): Promise<MyRecord[]> {
+    return readRecords(this.prisma, userId);
   }
 
   async read(userId: string, id: string): Promise<SegmentDetail> {

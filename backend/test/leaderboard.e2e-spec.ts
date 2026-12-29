@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { MyRecord } from '../src/segments/leaderboard';
 import type { SegmentDetail } from '../src/segments/segments.service';
 import { PASSWORD, TestApp } from './test-app';
 import { activity, line, START_MS } from './tracks';
@@ -55,6 +56,41 @@ describe('bảng xếp hạng', () => {
     expect(seen.myEfforts).toEqual([{ activityId: mine, elapsedS: 200, date }]);
     expect(seen.canDelete).toBe(false);
     expect((await see(binh)).me).toEqual({ place: 1, elapsedS: 150, date });
+  });
+
+  it('kỷ lục của tôi: lần nhanh nhất trên mỗi đoạn, không lẫn người khác', async () => {
+    const records = async (token: string) =>
+      (await api.call('get', '/segments/records', token).expect(200)).body
+        .records as MyRecord[];
+    expect(await records(an)).toEqual([]);
+    await run(an, 3);
+    const day = 86_400_000;
+    const best = await run(an, 4, {}, START_MS + day);
+    await run(an, 3, {}, START_MS + 2 * day);
+    await run(binh, 5);
+    const [record, ...others] = await records(an);
+    expect(others).toEqual([]);
+    expect(record).toMatchObject({
+      id: segmentId,
+      name: 'Dốc cầu',
+      sport: 'run',
+      activityId: best,
+      elapsedS: 150,
+    });
+    expect(record.points).toEqual((await see(an)).points);
+    // Vạch đầu ở 400 m, chạy 4 m/s.
+    expect(Date.parse(record.startedAt)).toBeCloseTo(
+      START_MS + day + 100_000,
+      -4,
+    );
+    expect(Date.parse(record.finishedAt)).toBeCloseTo(
+      START_MS + day + 250_000,
+      -4,
+    );
+    await api
+      .call('patch', `/activities/${best}`, an, { ranked: false })
+      .expect(200);
+    expect((await records(an))[0].elapsedS).toBe(200);
   });
 
   it('buổi chưa bật xếp hạng không lên bảng; tắt thì rời bảng', async () => {

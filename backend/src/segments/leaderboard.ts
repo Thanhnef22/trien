@@ -1,7 +1,10 @@
 import type { PrismaService } from '../database/prisma.service';
+import type { Sport } from '../generated/prisma/client';
+import type { SegmentPoint } from './match';
 
 const TOP = 50;
 const MY_EFFORTS = 20;
+const MY_RECORDS = 50;
 
 export interface Place {
   place: number;
@@ -16,6 +19,38 @@ export interface Standings {
   me: Place | null;
   /** 20 lần gần nhất của người xem. */
   myEfforts: { activityId: string; elapsedS: number; date: string }[];
+}
+
+/** Lần nhanh nhất của một người trên một đoạn, đủ để app dựng lại mà đua. */
+export interface MyRecord {
+  id: string;
+  name: string;
+  sport: Sport;
+  lengthM: number;
+  points: SegmentPoint[];
+  activityId: string;
+  startedAt: string;
+  finishedAt: string;
+  elapsedS: number;
+}
+
+/** 50 đoạn người này chạy gần đây nhất. */
+export function readRecords(
+  prisma: PrismaService,
+  userId: string,
+): Promise<MyRecord[]> {
+  return prisma.$queryRaw<MyRecord[]>`
+    WITH best AS (
+      SELECT DISTINCT ON (segment_id) *,
+        max(started_at) OVER (PARTITION BY segment_id) AS last_run
+      FROM segment_efforts WHERE user_id = ${userId}::uuid
+      ORDER BY segment_id, elapsed_s, finished_at
+    )
+    SELECT s.id, s.name, s.sport::text AS sport, s.length_m AS "lengthM",
+      s.points, activity_id AS "activityId", started_at AS "startedAt",
+      finished_at AS "finishedAt", elapsed_s AS "elapsedS"
+    FROM best JOIN segments s ON s.id = segment_id
+    ORDER BY last_run DESC, s.id LIMIT ${MY_RECORDS}`;
 }
 
 export async function readStandings(
