@@ -1,6 +1,6 @@
-# Triền chặng 3: demo online, đua, bản đồ, video
+# Triền chặng 3: đua, bản đồ, video, demo online
 
-*29/12/2026. Chờ chủ dự án duyệt. Từ ngữ theo [CONTEXT.md](../../../CONTEXT.md).*
+*29/12/2026. Chủ dự án đã duyệt, và chọn viết code trước, đưa lên mạng sau cùng. Từ ngữ theo [CONTEXT.md](../../../CONTEXT.md).*
 
 ## 1. Mục tiêu
 
@@ -17,10 +17,10 @@ Làm CV mạnh hơn, chi phí 0 đồng. Người xem chính là nhà tuyển d�
 
 | Phần | Việc | Vì sao ở vị trí này |
 |---|---|---|
-| A | Demo online | Những thứ đã có được nhìn thấy ngay |
 | B | Đua | Điểm khác biệt chính |
 | C | Bản đồ | Bù thứ cơ bản đang thiếu |
 | D | Video dải 3D | Quảng bá; dùng làm ảnh động trong README |
+| A | Demo online | Đưa lên một lần, khi đã đủ chức năng |
 
 Mỗi phần dùng được riêng. Dừng ở đâu cũng có bản hoàn chỉnh.
 
