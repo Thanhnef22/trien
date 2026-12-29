@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trien/account/account_controller.dart';
 import 'package:trien/account/workspace.dart';
 import 'package:trien/app/app_scope.dart';
+import 'package:trien/app/options.dart';
 import 'package:trien/app/theme_controller.dart';
 import 'package:trien/data/activity_store.dart';
 import 'package:trien/data/database.dart';
@@ -73,6 +74,7 @@ void main() {
       AppRoot(
         account: account,
         theme: ThemeController(preferences),
+        options: Options(preferences),
         now: () => now,
         child: const TrienApp(),
       ),

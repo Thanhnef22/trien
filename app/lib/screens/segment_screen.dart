@@ -256,6 +256,15 @@ class _SegmentScreenState extends State<SegmentScreen> {
                 Divider(color: colors.hairline, height: 17),
                 _StandingRow(me),
               ],
+              const SizedBox(height: 10),
+              Text(
+                myEfforts.isEmpty
+                    ? 'Muốn đua ở đây, hãy chạy hết đoạn trong một buổi có bật '
+                          'xếp hạng. Từ lần sau, app sẽ so với kỷ lục đó.'
+                    : 'Lần tới chạy qua đây, app cho biết bạn đang nhanh hay '
+                          'chậm hơn kỷ lục của mình.',
+                style: note,
+              ),
             ],
           ),
         ),

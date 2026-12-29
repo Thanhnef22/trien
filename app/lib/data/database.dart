@@ -93,7 +93,28 @@ class SyncCursor extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Activities, Legs, TrackPoints, Outbox, SyncCursor])
+/// Đoạn đường có kỷ lục của người dùng, giữ sẵn để đua khi mất mạng.
+@DataClassName('RaceSegmentRow')
+class RaceSegments extends Table {
+  TextColumn get segmentId => text()();
+  TextColumn get name => text()();
+  TextColumn get sport => textEnum<Sport>()();
+
+  /// JSON như máy chủ trả về.
+  TextColumn get points => text()();
+  TextColumn get activityId => text()();
+  IntColumn get startedAt => integer()();
+
+  /// JSON của `Ghost`; trống khi không dựng lại được kỷ lục.
+  TextColumn get ghost => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {segmentId};
+}
+
+@DriftDatabase(
+  tables: [Activities, Legs, TrackPoints, Outbox, SyncCursor, RaceSegments],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -120,7 +141,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -132,6 +153,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(outbox);
         await m.createTable(syncCursor);
       }
+      if (from < 3) await m.createTable(raceSegments);
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

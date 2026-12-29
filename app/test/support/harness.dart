@@ -9,11 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trien/account/account_controller.dart';
 import 'package:trien/account/workspace.dart';
 import 'package:trien/app/app_scope.dart';
+import 'package:trien/app/options.dart';
 import 'package:trien/app/theme_controller.dart';
+import 'package:trien/app/voice.dart';
 import 'package:trien/data/activity_store.dart';
 import 'package:trien/data/database.dart';
 import 'package:trien/data/sync_engine.dart';
 import 'package:trien/main.dart';
+import 'package:trien/race/coach.dart';
+import 'package:trien/race/race_store.dart';
 import 'package:trien/recording/recording_controller.dart';
 import 'package:trien/segments/segment_api.dart';
 
@@ -21,6 +25,16 @@ import 'activities.dart';
 import 'fake_api.dart';
 import 'fake_source.dart';
 import 'fonts.dart';
+
+class FakeVoice extends Voice {
+  final said = <String>[];
+
+  @override
+  Future<bool> available() async => true;
+
+  @override
+  Future<void> speak(String text) async => said.add(text);
+}
 
 class Harness {
   Harness._(
@@ -30,6 +44,8 @@ class Harness {
     this.theme,
     this.now,
     this.server,
+    this.options,
+    this.voice,
   );
 
   final WidgetTester tester;
@@ -38,6 +54,8 @@ class Harness {
   final ThemeController theme;
   final DateTime Function() now;
   final FakeApi server;
+  final Options options;
+  final FakeVoice voice;
 
   ActivityStore get store => account.workspace.store;
   RecordingController get recording => account.workspace.recording;
@@ -49,6 +67,7 @@ class Harness {
       AppRoot(
         account: account,
         theme: theme,
+        options: options,
         now: now,
         child: TrienApp(home: home),
       ),
@@ -134,6 +153,8 @@ void appTest(
   final api = server.client();
   if (signedInAs != null) await api.setSession(server.newSession(signedInAs));
   final preferences = await SharedPreferences.getInstance();
+  final options = Options(preferences);
+  final voice = FakeVoice();
   final account = AccountController(
     preferences,
     hasServer ? api : null,
@@ -152,12 +173,28 @@ void appTest(
               synced: true,
               fetchTrack: fetchTrackFrom(api),
             );
+      final segments = user == null ? null : SegmentApi(api);
+      final sync = user == null ? null : SyncEngine(database, api);
+      final races = segments == null
+          ? null
+          : (RaceStore(
+              database,
+              activities,
+              segments,
+              wanted: () => options[Option.race],
+            )..follow(sync!.state));
       final workspace = _TestWorkspace(
         database,
         activities,
-        RecordingController(activities, source, now: now),
-        sync: user == null ? null : SyncEngine(database, api),
-        segments: user == null ? null : SegmentApi(api),
+        RecordingController(
+          activities,
+          source,
+          now: now,
+          coach: Coach(options, races: races, voice: voice),
+        ),
+        sync: sync,
+        segments: segments,
+        races: races,
       );
       return workspaces[user?.id] = workspace;
     },
@@ -173,11 +210,14 @@ void appTest(
       ThemeController(preferences),
       now,
       server,
+      options,
+      voice,
     ),
   );
   await tester.pumpWidget(const SizedBox());
   for (final workspace in workspaces.values) {
     workspace.sync?.stop();
+    workspace.races?.stop();
     workspace.recording.dispose();
     // Đóng ngoài giờ giả, nếu không sẽ chờ mãi.
     await tester.runAsync(workspace.database.close);
@@ -192,6 +232,7 @@ class _TestWorkspace extends Workspace {
     super.recording, {
     super.sync,
     super.segments,
+    super.races,
   });
 
   @override

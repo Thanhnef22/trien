@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trien/account/account_controller.dart';
 import 'package:trien/account/api_client.dart';
 import 'package:trien/account/workspace.dart';
+import 'package:trien/app/options.dart';
 import 'package:trien/data/database.dart';
 import 'package:trien/recording/recording_controller.dart';
 import 'package:trien/track/track_point.dart';
@@ -24,13 +25,15 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   Future<AccountController> open(ApiClient? api) async {
+    final preferences = await SharedPreferences.getInstance();
     final controller = AccountController(
-      await SharedPreferences.getInstance(),
+      preferences,
       api,
       open: (user) => Workspace.open(
         user: user,
         api: api,
         source: FakeSource(),
+        options: Options(preferences),
         folder: folder,
       ),
       deleteDatabase: (id) => AppDatabase.deleteFor(id, folder: folder),

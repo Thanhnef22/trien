@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
@@ -8,6 +10,7 @@ import '../recording/location_source.dart';
 import '../recording/recording_controller.dart';
 import '../track/track_point.dart';
 import '../widgets/controls.dart';
+import '../widgets/race_panel.dart';
 import '../widgets/sky.dart';
 import '../widgets/sport.dart';
 
@@ -31,6 +34,8 @@ class _RecordScreenState extends State<RecordScreen> {
   @override
   void initState() {
     super.initState();
+    // Kỷ lục có thể vừa đổi sau lần đồng bộ gần nhất.
+    unawaited(AppScope.of(context).workspace.races?.refresh());
     if (widget.resume) _begin(_recording.resume);
   }
 
@@ -211,6 +216,10 @@ class _RecordScreenState extends State<RecordScreen> {
           ),
         ],
       ),
+      if (recording.race case final race?) ...[
+        const SizedBox(height: 24),
+        RacePanel(race),
+      ],
       const Spacer(flex: 2),
       if (_problem case final problem? when paused) ...[
         _ProblemPanel(

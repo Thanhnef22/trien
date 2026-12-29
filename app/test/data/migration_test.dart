@@ -87,6 +87,6 @@ void main() {
   test('cấu trúc sau nâng cấp giống database mới tạo', () async {
     final database = AppDatabase(await verifier.startAt(1));
     addTearDown(database.close);
-    await verifier.migrateAndValidate(database, 2);
+    await verifier.migrateAndValidate(database, 3);
   });
 }

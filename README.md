@@ -29,6 +29,8 @@ Tên người và đường chạy trong ảnh là dữ liệu mẫu.
 - Nhập và xuất GPX. Nhập trùng thì báo.
 - Đăng nhập để sao lưu và đồng bộ nhiều máy. Mất mạng vẫn ghi được, có mạng thì tự gửi.
 - Tạo đoạn đường từ buổi tập, tìm đoạn quanh chỗ đang đứng, xem bảng xếp hạng.
+- Đua với kỷ lục của chính mình ngay lúc đang chạy qua đoạn đường: app hiện và đọc bạn đang nhanh hay chậm hơn bao nhiêu giây. Không cần mạng.
+- Đọc thời gian mỗi km bằng giọng tiếng Việt có sẵn của máy.
 - Buổi tập mặc định riêng tư. Chỉ buổi tự bật xếp hạng mới lên bảng, và người khác chỉ thấy tên hiển thị, thành tích, ngày.
 - Giao diện sáng và tối, dùng được với trình đọc màn hình và chữ phóng to.
 
@@ -115,6 +117,14 @@ App luôn ghi vào SQLite trước. Mỗi thay đổi vào một hàng đợi tr
 Tạm dừng vẫn tính giờ. Chạy nhiều vòng thì mỗi vòng là một thành tích. Buổi nhập từ GPX không được xếp hạng vì tệp có thể bị sửa.
 
 App và máy chủ bỏ 200 m quanh nơi bắt đầu và kết thúc trước khi so khớp hay tạo đoạn, để không lộ nhà.
+
+### Đua với kỷ lục
+
+Máy chủ chỉ cho biết kỷ lục nằm ở buổi nào. App tự dựng lại "bóng" của kỷ lục từ đường chạy của chính người đó: ở mỗi mốc 20 m là mấy giây. Lúc đang chạy, từng điểm GPS mới được đặt lên đoạn, tiến độ chỉ tăng không lùi, rồi so giờ với bóng ở cùng chỗ.
+
+Bóng và người đang chạy đi qua **cùng một thuật toán**, nên phần lớn sai lệch triệt tiêu nhau. Trên đường mô phỏng với GPS nhiễu 5 m, 9 trên 10 lần lệch dưới 4,5 giây; nhiễu 12 m thì dưới 12 giây.
+
+Chỉ đua với chính mình, vì đua với người khác thì phải có đường chạy của họ. Lý do đầy đủ ở [ADR 0001](docs/adr/0001-dua-chi-voi-ky-luc-cua-minh.md). Con số lúc đua là tạm tính, thành tích vẫn do máy chủ tính.
 
 ### Tốc độ
 

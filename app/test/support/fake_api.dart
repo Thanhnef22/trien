@@ -28,6 +28,9 @@ class FakeApi {
   final efforts = <String, List<Map<String, dynamic>>>{};
   String effortStatus = 'done';
 
+  /// Kỷ lục của người đang đăng nhập.
+  var records = <Map<String, dynamic>>[];
+
   int _revision = 0;
   String? _rejectNextPut;
   bool _loseNextResponse = false;
@@ -103,6 +106,7 @@ class FakeApi {
         'efforts': efforts[id] ?? const <Object>[],
       }),
       ['segments'] when request.method == 'GET' => _near(request.url),
+      ['segments', 'records'] => json({'records': records}),
       ['segments', final id] when segments[id] == null => error(
         404,
         'not_found',

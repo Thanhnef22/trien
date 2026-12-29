@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/activity_store.dart';
+import '../race/coach.dart';
 import '../track/track_accumulator.dart';
 import '../track/track_point.dart';
 import 'location_source.dart';
@@ -15,11 +16,17 @@ const _silence = Duration(seconds: 10);
 const _retry = Duration(seconds: 3);
 
 class RecordingController extends ChangeNotifier {
-  RecordingController(this._store, this._source, {this._now = DateTime.now});
+  RecordingController(
+    this._store,
+    this._source, {
+    this._now = DateTime.now,
+    this._coach,
+  });
 
   final ActivityStore _store;
   final LocationSource _source;
   final DateTime Function() _now;
+  final Coach? _coach;
 
   RecordingPhase _phase = RecordingPhase.idle;
   GpsSignal _signal = GpsSignal.searching;
@@ -39,6 +46,7 @@ class RecordingController extends ChangeNotifier {
   RecordingPhase get phase => _phase;
   GpsSignal get signal => _signal;
   Sport? get sport => _track?.sport;
+  LiveRace? get race => _coach?.race;
   double get distanceM => _track?.distanceM ?? 0;
 
   /// Điểm GPS gần nhất không lưu được vào máy.
@@ -64,6 +72,7 @@ class RecordingController extends ChangeNotifier {
     final now = _now();
     _id = await _store.start(sport, now);
     _track = TrackAccumulator(sport);
+    _coach?.begin(sport);
     _leg = 0;
     _finishedLegs = Duration.zero;
     _record(now);
@@ -120,7 +129,10 @@ class RecordingController extends ChangeNotifier {
     if (open == null) return false;
     _id = open.activity.id;
     final track = _track = TrackAccumulator(open.activity.sport);
-    open.points.forEach(track.add);
+    _coach?.begin(track.sport);
+    for (final point in open.points) {
+      if (track.add(point)) _coach?.add(point, track.kept.last, aloud: false);
+    }
     _leg = open.lastLeg;
     _finishedLegs = open.moving;
     _phase = RecordingPhase.paused;
@@ -194,7 +206,8 @@ class RecordingController extends ChangeNotifier {
   Future<void> _save(TrackPoint point) async {
     try {
       await _store.addPoint(_id!, point);
-      _track!.add(point);
+      final track = _track!;
+      if (track.add(point)) _coach?.add(point, track.kept.last);
       _saveFailed = false;
     } on Object {
       _saveFailed = true;
@@ -211,6 +224,7 @@ class RecordingController extends ChangeNotifier {
   void _reset() {
     _id = null;
     _track = null;
+    _coach?.end();
     _finishedLegs = Duration.zero;
     _saveFailed = false;
     _phase = RecordingPhase.idle;

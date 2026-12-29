@@ -2051,6 +2051,474 @@ class SyncCursorCompanion extends UpdateCompanion<SyncCursorRow> {
   }
 }
 
+class $RaceSegmentsTable extends RaceSegments
+    with TableInfo<$RaceSegmentsTable, RaceSegmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RaceSegmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _segmentIdMeta = const VerificationMeta(
+    'segmentId',
+  );
+  @override
+  late final GeneratedColumn<String> segmentId = GeneratedColumn<String>(
+    'segment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Sport, String> sport =
+      GeneratedColumn<String>(
+        'sport',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Sport>($RaceSegmentsTable.$convertersport);
+  static const VerificationMeta _pointsMeta = const VerificationMeta('points');
+  @override
+  late final GeneratedColumn<String> points = GeneratedColumn<String>(
+    'points',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ghostMeta = const VerificationMeta('ghost');
+  @override
+  late final GeneratedColumn<String> ghost = GeneratedColumn<String>(
+    'ghost',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    segmentId,
+    name,
+    sport,
+    points,
+    activityId,
+    startedAt,
+    ghost,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'race_segments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RaceSegmentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('segment_id')) {
+      context.handle(
+        _segmentIdMeta,
+        segmentId.isAcceptableOrUnknown(data['segment_id']!, _segmentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_segmentIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('points')) {
+      context.handle(
+        _pointsMeta,
+        points.isAcceptableOrUnknown(data['points']!, _pointsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pointsMeta);
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activityIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ghost')) {
+      context.handle(
+        _ghostMeta,
+        ghost.isAcceptableOrUnknown(data['ghost']!, _ghostMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {segmentId};
+  @override
+  RaceSegmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RaceSegmentRow(
+      segmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}segment_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      sport: $RaceSegmentsTable.$convertersport.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}sport'],
+        )!,
+      ),
+      points: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}points'],
+      )!,
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      )!,
+      ghost: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ghost'],
+      ),
+    );
+  }
+
+  @override
+  $RaceSegmentsTable createAlias(String alias) {
+    return $RaceSegmentsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Sport, String, String> $convertersport =
+      const EnumNameConverter<Sport>(Sport.values);
+}
+
+class RaceSegmentRow extends DataClass implements Insertable<RaceSegmentRow> {
+  final String segmentId;
+  final String name;
+  final Sport sport;
+
+  /// JSON như máy chủ trả về.
+  final String points;
+  final String activityId;
+  final int startedAt;
+
+  /// JSON của `Ghost`; trống khi không dựng lại được kỷ lục.
+  final String? ghost;
+  const RaceSegmentRow({
+    required this.segmentId,
+    required this.name,
+    required this.sport,
+    required this.points,
+    required this.activityId,
+    required this.startedAt,
+    this.ghost,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['segment_id'] = Variable<String>(segmentId);
+    map['name'] = Variable<String>(name);
+    {
+      map['sport'] = Variable<String>(
+        $RaceSegmentsTable.$convertersport.toSql(sport),
+      );
+    }
+    map['points'] = Variable<String>(points);
+    map['activity_id'] = Variable<String>(activityId);
+    map['started_at'] = Variable<int>(startedAt);
+    if (!nullToAbsent || ghost != null) {
+      map['ghost'] = Variable<String>(ghost);
+    }
+    return map;
+  }
+
+  RaceSegmentsCompanion toCompanion(bool nullToAbsent) {
+    return RaceSegmentsCompanion(
+      segmentId: Value(segmentId),
+      name: Value(name),
+      sport: Value(sport),
+      points: Value(points),
+      activityId: Value(activityId),
+      startedAt: Value(startedAt),
+      ghost: ghost == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ghost),
+    );
+  }
+
+  factory RaceSegmentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RaceSegmentRow(
+      segmentId: serializer.fromJson<String>(json['segmentId']),
+      name: serializer.fromJson<String>(json['name']),
+      sport: $RaceSegmentsTable.$convertersport.fromJson(
+        serializer.fromJson<String>(json['sport']),
+      ),
+      points: serializer.fromJson<String>(json['points']),
+      activityId: serializer.fromJson<String>(json['activityId']),
+      startedAt: serializer.fromJson<int>(json['startedAt']),
+      ghost: serializer.fromJson<String?>(json['ghost']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'segmentId': serializer.toJson<String>(segmentId),
+      'name': serializer.toJson<String>(name),
+      'sport': serializer.toJson<String>(
+        $RaceSegmentsTable.$convertersport.toJson(sport),
+      ),
+      'points': serializer.toJson<String>(points),
+      'activityId': serializer.toJson<String>(activityId),
+      'startedAt': serializer.toJson<int>(startedAt),
+      'ghost': serializer.toJson<String?>(ghost),
+    };
+  }
+
+  RaceSegmentRow copyWith({
+    String? segmentId,
+    String? name,
+    Sport? sport,
+    String? points,
+    String? activityId,
+    int? startedAt,
+    Value<String?> ghost = const Value.absent(),
+  }) => RaceSegmentRow(
+    segmentId: segmentId ?? this.segmentId,
+    name: name ?? this.name,
+    sport: sport ?? this.sport,
+    points: points ?? this.points,
+    activityId: activityId ?? this.activityId,
+    startedAt: startedAt ?? this.startedAt,
+    ghost: ghost.present ? ghost.value : this.ghost,
+  );
+  RaceSegmentRow copyWithCompanion(RaceSegmentsCompanion data) {
+    return RaceSegmentRow(
+      segmentId: data.segmentId.present ? data.segmentId.value : this.segmentId,
+      name: data.name.present ? data.name.value : this.name,
+      sport: data.sport.present ? data.sport.value : this.sport,
+      points: data.points.present ? data.points.value : this.points,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      ghost: data.ghost.present ? data.ghost.value : this.ghost,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RaceSegmentRow(')
+          ..write('segmentId: $segmentId, ')
+          ..write('name: $name, ')
+          ..write('sport: $sport, ')
+          ..write('points: $points, ')
+          ..write('activityId: $activityId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('ghost: $ghost')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(segmentId, name, sport, points, activityId, startedAt, ghost);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RaceSegmentRow &&
+          other.segmentId == this.segmentId &&
+          other.name == this.name &&
+          other.sport == this.sport &&
+          other.points == this.points &&
+          other.activityId == this.activityId &&
+          other.startedAt == this.startedAt &&
+          other.ghost == this.ghost);
+}
+
+class RaceSegmentsCompanion extends UpdateCompanion<RaceSegmentRow> {
+  final Value<String> segmentId;
+  final Value<String> name;
+  final Value<Sport> sport;
+  final Value<String> points;
+  final Value<String> activityId;
+  final Value<int> startedAt;
+  final Value<String?> ghost;
+  final Value<int> rowid;
+  const RaceSegmentsCompanion({
+    this.segmentId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sport = const Value.absent(),
+    this.points = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.ghost = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RaceSegmentsCompanion.insert({
+    required String segmentId,
+    required String name,
+    required Sport sport,
+    required String points,
+    required String activityId,
+    required int startedAt,
+    this.ghost = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : segmentId = Value(segmentId),
+       name = Value(name),
+       sport = Value(sport),
+       points = Value(points),
+       activityId = Value(activityId),
+       startedAt = Value(startedAt);
+  static Insertable<RaceSegmentRow> custom({
+    Expression<String>? segmentId,
+    Expression<String>? name,
+    Expression<String>? sport,
+    Expression<String>? points,
+    Expression<String>? activityId,
+    Expression<int>? startedAt,
+    Expression<String>? ghost,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (segmentId != null) 'segment_id': segmentId,
+      if (name != null) 'name': name,
+      if (sport != null) 'sport': sport,
+      if (points != null) 'points': points,
+      if (activityId != null) 'activity_id': activityId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (ghost != null) 'ghost': ghost,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RaceSegmentsCompanion copyWith({
+    Value<String>? segmentId,
+    Value<String>? name,
+    Value<Sport>? sport,
+    Value<String>? points,
+    Value<String>? activityId,
+    Value<int>? startedAt,
+    Value<String?>? ghost,
+    Value<int>? rowid,
+  }) {
+    return RaceSegmentsCompanion(
+      segmentId: segmentId ?? this.segmentId,
+      name: name ?? this.name,
+      sport: sport ?? this.sport,
+      points: points ?? this.points,
+      activityId: activityId ?? this.activityId,
+      startedAt: startedAt ?? this.startedAt,
+      ghost: ghost ?? this.ghost,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (segmentId.present) {
+      map['segment_id'] = Variable<String>(segmentId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sport.present) {
+      map['sport'] = Variable<String>(
+        $RaceSegmentsTable.$convertersport.toSql(sport.value),
+      );
+    }
+    if (points.present) {
+      map['points'] = Variable<String>(points.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (ghost.present) {
+      map['ghost'] = Variable<String>(ghost.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RaceSegmentsCompanion(')
+          ..write('segmentId: $segmentId, ')
+          ..write('name: $name, ')
+          ..write('sport: $sport, ')
+          ..write('points: $points, ')
+          ..write('activityId: $activityId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('ghost: $ghost, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2059,6 +2527,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TrackPointsTable trackPoints = $TrackPointsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SyncCursorTable syncCursor = $SyncCursorTable(this);
+  late final $RaceSegmentsTable raceSegments = $RaceSegmentsTable(this);
   late final Index oneOpenActivity = Index(
     'one_open_activity',
     'CREATE UNIQUE INDEX one_open_activity ON activities (finished) WHERE finished = 0',
@@ -2081,6 +2550,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     trackPoints,
     outbox,
     syncCursor,
+    raceSegments,
     oneOpenActivity,
     activitiesByStart,
     trackPointsByActivity,
@@ -3601,6 +4071,256 @@ typedef $$SyncCursorTableProcessedTableManager =
       SyncCursorRow,
       PrefetchHooks Function()
     >;
+typedef $$RaceSegmentsTableCreateCompanionBuilder =
+    RaceSegmentsCompanion Function({
+      required String segmentId,
+      required String name,
+      required Sport sport,
+      required String points,
+      required String activityId,
+      required int startedAt,
+      Value<String?> ghost,
+      Value<int> rowid,
+    });
+typedef $$RaceSegmentsTableUpdateCompanionBuilder =
+    RaceSegmentsCompanion Function({
+      Value<String> segmentId,
+      Value<String> name,
+      Value<Sport> sport,
+      Value<String> points,
+      Value<String> activityId,
+      Value<int> startedAt,
+      Value<String?> ghost,
+      Value<int> rowid,
+    });
+
+class $$RaceSegmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $RaceSegmentsTable> {
+  $$RaceSegmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get segmentId => $composableBuilder(
+    column: $table.segmentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Sport, Sport, String> get sport =>
+      $composableBuilder(
+        column: $table.sport,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ghost => $composableBuilder(
+    column: $table.ghost,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RaceSegmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RaceSegmentsTable> {
+  $$RaceSegmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get segmentId => $composableBuilder(
+    column: $table.segmentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sport => $composableBuilder(
+    column: $table.sport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ghost => $composableBuilder(
+    column: $table.ghost,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RaceSegmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RaceSegmentsTable> {
+  $$RaceSegmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get segmentId =>
+      $composableBuilder(column: $table.segmentId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Sport, String> get sport =>
+      $composableBuilder(column: $table.sport, builder: (column) => column);
+
+  GeneratedColumn<String> get points =>
+      $composableBuilder(column: $table.points, builder: (column) => column);
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get ghost =>
+      $composableBuilder(column: $table.ghost, builder: (column) => column);
+}
+
+class $$RaceSegmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RaceSegmentsTable,
+          RaceSegmentRow,
+          $$RaceSegmentsTableFilterComposer,
+          $$RaceSegmentsTableOrderingComposer,
+          $$RaceSegmentsTableAnnotationComposer,
+          $$RaceSegmentsTableCreateCompanionBuilder,
+          $$RaceSegmentsTableUpdateCompanionBuilder,
+          (
+            RaceSegmentRow,
+            BaseReferences<_$AppDatabase, $RaceSegmentsTable, RaceSegmentRow>,
+          ),
+          RaceSegmentRow,
+          PrefetchHooks Function()
+        > {
+  $$RaceSegmentsTableTableManager(_$AppDatabase db, $RaceSegmentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RaceSegmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RaceSegmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RaceSegmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> segmentId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<Sport> sport = const Value.absent(),
+                Value<String> points = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<int> startedAt = const Value.absent(),
+                Value<String?> ghost = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RaceSegmentsCompanion(
+                segmentId: segmentId,
+                name: name,
+                sport: sport,
+                points: points,
+                activityId: activityId,
+                startedAt: startedAt,
+                ghost: ghost,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String segmentId,
+                required String name,
+                required Sport sport,
+                required String points,
+                required String activityId,
+                required int startedAt,
+                Value<String?> ghost = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RaceSegmentsCompanion.insert(
+                segmentId: segmentId,
+                name: name,
+                sport: sport,
+                points: points,
+                activityId: activityId,
+                startedAt: startedAt,
+                ghost: ghost,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RaceSegmentsTable, RaceSegmentRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RaceSegmentsTable,
+                    RaceSegmentRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RaceSegmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RaceSegmentsTable,
+      RaceSegmentRow,
+      $$RaceSegmentsTableFilterComposer,
+      $$RaceSegmentsTableOrderingComposer,
+      $$RaceSegmentsTableAnnotationComposer,
+      $$RaceSegmentsTableCreateCompanionBuilder,
+      $$RaceSegmentsTableUpdateCompanionBuilder,
+      (
+        RaceSegmentRow,
+        BaseReferences<_$AppDatabase, $RaceSegmentsTable, RaceSegmentRow>,
+      ),
+      RaceSegmentRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3614,4 +4334,6 @@ class $AppDatabaseManager {
       $$OutboxTableTableManager(_db, _db.outbox);
   $$SyncCursorTableTableManager get syncCursor =>
       $$SyncCursorTableTableManager(_db, _db.syncCursor);
+  $$RaceSegmentsTableTableManager get raceSegments =>
+      $$RaceSegmentsTableTableManager(_db, _db.raceSegments);
 }
