@@ -84,9 +84,6 @@ void main() {
     final chart = tester.widget<ProfileChart>(find.byType(ProfileChart));
     expect(chart.open!.single.fromM, closeTo(205, 10));
     expect(chart.open!.single.toM, closeTo(2795, 10));
-    // Mới mở thì chọn cả phần được phép.
-    expect(slider(tester).values.start, closeTo(205, 10));
-    expect(slider(tester).values.end, closeTo(2795, 10));
     await choose(tester, app, 0, 3000);
     expect(slider(tester).values.start, closeTo(205, 10));
     expect(slider(tester).values.end, closeTo(2795, 10));
@@ -94,6 +91,18 @@ void main() {
       find.text('200 m quanh nơi bắt đầu và kết thúc được giữ kín.'),
       findsOneWidget,
     );
+  });
+
+  appTest('khoảng chọn sẵn cách mép vùng giữ kín 100 m', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    final id = await recordRun(app.store);
+    await app.open(home: NewSegmentScreen(activityId: id));
+    final chart = tester.widget<ProfileChart>(find.byType(ProfileChart));
+    final open = chart.open!.single;
+    expect(chart.selection!.fromM, closeTo(open.fromM + 100, 0.1));
+    expect(chart.selection!.toM, closeTo(open.toM - 100, 0.1));
   });
 
   appTest('dưới 300 m hoặc qua chỗ tạm dừng: nói lý do', signedInAs: 'an', (

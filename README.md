@@ -147,6 +147,7 @@ Máy đo: Core i7-11800H, RAM 16 GB, Windows 11. Database chạy trong Docker, A
 - **Ngưỡng so khớp mới thử trên đường mô phỏng.** Với GPS nhiễu 10 m, có thể bỏ sót tới khoảng 7% lần chạy đúng tuyến, tùy đoạn gốc được ghi sạch đến đâu.
 - Đi vòng thêm dưới 15% chiều dài vẫn được tính. Đứng chờ ngay vạch đầu có thể bị cộng cả giờ chờ.
 - Người rành kỹ thuật có thể gửi dữ liệu giả lên bảng xếp hạng.
+- Vạch của đoạn đường nằm sát nơi bạn xuất phát thì có buổi không được tính, vì máy chủ bỏ 200 m quanh hai đầu. Lúc đua app vẫn báo thời gian tạm tính.
 - Bản đồ không xem được khi mất mạng, và OpenGIS.VN không cam kết phục vụ. Lúc đó vẫn thấy đường chạy trên nền trơn.
 - Backend mới chạy trên máy cá nhân, chưa đưa lên Internet. Bản phát hành cần `--dart-define=API_URL=https://...`; thiếu thì app chạy như chưa có máy chủ.
 
