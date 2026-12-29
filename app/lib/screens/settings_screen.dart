@@ -7,11 +7,14 @@ import 'package:flutter/material.dart';
 import '../account/account_controller.dart';
 import '../account/account_errors.dart';
 import '../app/app_scope.dart';
+import '../app/options.dart';
 import '../app/theme.dart';
+import '../app/voice.dart';
 import '../data/sync_engine.dart';
 import '../track/gpx.dart';
 import '../track/track_point.dart';
 import '../widgets/controls.dart';
+import '../widgets/option_switch.dart';
 import '../widgets/sky.dart';
 import '../widgets/sport.dart';
 import 'account/account_form.dart';
@@ -26,9 +29,14 @@ Future<XFile?> pickFile() => openFile();
 
 /// Tài khoản, nhập GPX và chọn giao diện sáng tối.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({this.pick = pickFile, super.key});
+  const SettingsScreen({
+    this.pick = pickFile,
+    this.voice = const Voice(),
+    super.key,
+  });
 
   final PickFile pick;
+  final Voice voice;
 
   static Route<void> route() =>
       MaterialPageRoute(builder: (_) => const Scaffold(body: SettingsScreen()));
@@ -39,6 +47,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
+  late final Future<bool> _canSpeak = widget.voice.available();
 
   Future<void> _import() async {
     setState(() => _busy = true);
@@ -164,6 +173,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 label: _busy ? 'Đang nhập' : 'Chọn tệp GPX',
                 icon: Icons.file_open_rounded,
                 onPressed: _busy ? null : _import,
+              ),
+            ),
+            const SizedBox(height: TrienSpace.cardGap),
+            _Section(
+              title: 'Khi đang tập',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const OptionSwitch(Option.kmVoice, label: 'Đọc mỗi km'),
+                  if (!guest) ...[
+                    const OptionSwitch(
+                      Option.race,
+                      label: 'Đua với kỷ lục của mình',
+                    ),
+                    const OptionSwitch(
+                      Option.raceVoice,
+                      label: 'Đọc trong lúc đua',
+                    ),
+                  ],
+                  FutureBuilder(
+                    future: _canSpeak,
+                    builder: (context, canSpeak) => canSpeak.data ?? true
+                        ? const SizedBox.shrink()
+                        : Text(
+                            'Máy này chưa có giọng đọc tiếng Việt nên chỉ hiện '
+                            'chữ. Bạn có thể cài giọng trong phần Chuyển văn '
+                            'bản thành giọng nói của máy.',
+                            style: TrienText.caption.copyWith(
+                              color: colors.secondary,
+                              fontSize: 14,
+                            ),
+                          ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: TrienSpace.cardGap),

@@ -14,6 +14,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { AccessGuard, CurrentUser } from '../auth/access.guard';
 import { idSchema } from '../common/record';
 import type { User } from '../generated/prisma/client';
+import type { MyRecord } from './leaderboard';
 import {
   type CreateSegmentInput,
   createSegmentSchema,
@@ -47,6 +48,12 @@ export class SegmentsController {
     @Query({ schema: nearSchema }) { near }: NearQuery,
   ): Promise<{ segments: NearbySegment[] }> {
     return { segments: await this.segments.near(near) };
+  }
+
+  /** Đứng trước `:id`, nếu không "records" bị hiểu là một id. */
+  @Get('records')
+  async records(@CurrentUser() user: User): Promise<{ records: MyRecord[] }> {
+    return { records: await this.segments.records(user.id) };
   }
 
   @Get(':id')

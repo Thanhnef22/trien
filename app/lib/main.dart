@@ -8,6 +8,7 @@ import 'account/account_controller.dart';
 import 'account/api_client.dart';
 import 'account/workspace.dart';
 import 'app/app_scope.dart';
+import 'app/options.dart';
 import 'app/shell.dart';
 import 'app/theme.dart';
 import 'app/theme_controller.dart';
@@ -24,17 +25,23 @@ void main() async {
   final preferences = await SharedPreferences.getInstance();
   final url = configuredApiUrl();
   final api = url == null ? null : ApiClient(url);
+  final options = Options(preferences);
   final account = AccountController(
     preferences,
     api,
-    open: (user) =>
-        Workspace.open(user: user, api: api, source: const GeolocatorSource()),
+    open: (user) => Workspace.open(
+      user: user,
+      api: api,
+      source: const GeolocatorSource(),
+      options: options,
+    ),
   );
   await account.restore();
   runApp(
     AppRoot(
       account: account,
       theme: ThemeController(preferences),
+      options: options,
       child: const TrienApp(),
     ),
   );

@@ -118,6 +118,28 @@ class SegmentDetail {
   final List<MyEffort> myEfforts;
 }
 
+/// Kỷ lục của người dùng trên một đoạn, và buổi tập có kỷ lục đó.
+class SegmentRecord {
+  SegmentRecord.fromJson(Map<String, dynamic> json)
+    : segmentId = json['id'] as String,
+      name = json['name'] as String,
+      sport = Sport.values.byName(json['sport'] as String),
+      points = (json['points'] as List).cast(),
+      activityId = json['activityId'] as String,
+      startedAt = DateTime.parse(json['startedAt'] as String),
+      finishedAt = DateTime.parse(json['finishedAt'] as String);
+
+  final String segmentId;
+  final String name;
+  final Sport sport;
+
+  /// `[vĩ độ, kinh độ, độ cao]` như máy chủ trả về.
+  final List<List<dynamic>> points;
+  final String activityId;
+  final DateTime startedAt;
+  final DateTime finishedAt;
+}
+
 List<T> _list<T>(Object? json, T Function(Map<String, dynamic>) read) => [
   for (final item in json! as List) read(item as Map<String, dynamic>),
 ];
@@ -160,6 +182,11 @@ class SegmentApi {
       '/segments?near=${lat.toStringAsFixed(2)},${lng.toStringAsFixed(2)}',
     ))!['segments'],
     SegmentSummary.fromJson,
+  );
+
+  Future<List<SegmentRecord>> records() async => _list(
+    (await _api.send('GET', '/segments/records'))!['records'],
+    SegmentRecord.fromJson,
   );
 
   Future<SegmentDetail> read(String id) async =>
