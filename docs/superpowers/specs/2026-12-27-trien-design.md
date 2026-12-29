@@ -17,7 +17,7 @@ Dự án thứ hai trong CV, bên cạnh QLCT. Nó phải cho thấy những k�
 
 Mỗi chặng có kế hoạch riêng. Xong chặng 1 là có bản demo được.
 
-**Không làm:** iOS (cần máy Mac), bản đồ nền, nhịp tim, kết bạn, bình luận, dẫn đường theo tuyến, dự báo thời tiết.
+**Không làm:** iOS (cần máy Mac), bản đồ nền (đổi ở [chặng 3](2026-12-29-trien-chang-3-design.md)), nhịp tim, kết bạn, bình luận, dẫn đường theo tuyến, dự báo thời tiết.
 
 **Coi là thất bại nếu:** mất buổi tập đang ghi; người khác xem được đường chạy riêng tư; cùng một buổi chạy bị tính hai lần trên bảng xếp hạng; giao diện trông như mẫu có sẵn.
 
