@@ -66,6 +66,26 @@ class TrackSummary {
     );
   }
 
+  /// Chỉ giữ các phần này của [kept]; số liệu tổng vẫn là của cả buổi.
+  TrackSummary only(List<({int from, int to})> stretches) => TrackSummary._(
+    distanceM: distanceM,
+    ascentM: ascentM,
+    kept: [
+      for (final (part, (:from, :to)) in stretches.indexed)
+        for (var i = from; i <= to; i++)
+          KeptPoint(
+            point: kept[i].point,
+            distanceM: kept[i].distanceM,
+            movingMs: kept[i].movingMs,
+            part: part,
+          ),
+    ],
+    altitudes: [
+      for (final (:from, :to) in stretches) ...altitudes.getRange(from, to + 1),
+    ],
+    splits: const [],
+  );
+
   final double distanceM;
   final double ascentM;
   final List<KeptPoint> kept;

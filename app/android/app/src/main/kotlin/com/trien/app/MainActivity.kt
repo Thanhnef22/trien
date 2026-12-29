@@ -6,14 +6,18 @@ import io.flutter.embedding.engine.FlutterEngine
 /** Back ở màn hình chính chỉ ẩn app. Nếu activity bị đóng, việc ghi buổi tập dừng theo. */
 class MainActivity : FlutterActivity() {
     private var voice: Voice? = null
+    private var video: VideoWriter? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        voice = Voice(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        voice = Voice(applicationContext, messenger)
+        video = VideoWriter(messenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         voice?.close()
+        video?.close()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

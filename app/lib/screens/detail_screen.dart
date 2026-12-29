@@ -23,6 +23,7 @@ import '../widgets/sky.dart';
 import '../widgets/sport.dart';
 import '../widgets/track_map.dart';
 import 'new_segment_screen.dart';
+import 'video_screen.dart';
 
 typedef ShareFile = Future<void> Function(String name, String contents);
 
@@ -178,10 +179,29 @@ class _Detail extends StatelessWidget {
           minimum: const EdgeInsets.only(bottom: 16),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-            child: PrimaryButton(
-              label: 'Xuất GPX',
-              icon: Icons.ios_share_rounded,
-              onPressed: activity.distanceM > 0 ? () => _export(context) : null,
+            child: Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Tạo video',
+                    onPressed: activity.distanceM > 0
+                        ? () => Navigator.push(
+                            context,
+                            VideoScreen.route(activity),
+                          )
+                        : null,
+                  ),
+                ),
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Xuất GPX',
+                    onPressed: activity.distanceM > 0
+                        ? () => _export(context)
+                        : null,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
