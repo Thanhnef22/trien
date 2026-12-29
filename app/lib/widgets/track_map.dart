@@ -64,7 +64,7 @@ class MapContent {
 }
 
 /// Bản đồ có ghi nguồn, theo điều khoản của OpenGIS.VN và OpenStreetMap. Không
-/// tải được ảnh thì vẫn thấy đường chạy trên nền trơn.
+/// tải được ảnh thì báo, và vẫn thấy đường chạy trên nền trơn.
 class TrackMap extends StatelessWidget {
   const TrackMap(this.content, {this.interactive = true, super.key});
 
@@ -89,7 +89,7 @@ class TrackMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = TrienColors.of(context);
-    final AppScope(:options, :mapTiles) = AppScope.of(context);
+    final options = AppScope.of(context).options;
     return ListenableBuilder(
       listenable: options,
       builder: (context, _) {
@@ -114,14 +114,8 @@ class TrackMap extends StatelessWidget {
             ),
           ),
           children: [
-            TileLayer(
-              // Đổi kiểu thì bỏ ảnh cũ, không để hai kiểu lẫn nhau.
-              key: ValueKey(url),
-              urlTemplate: url,
-              retinaMode: RetinaMode.isHighDensity(context),
-              userAgentPackageName: 'com.trien.app',
-              tileProvider: mapTiles(),
-            ),
+            // Đổi kiểu thì bỏ ảnh cũ, không để hai kiểu lẫn nhau.
+            _Tiles(url, key: ValueKey(url)),
             if (content.lines.isNotEmpty)
               PolylineLayer(
                 polylines: [
@@ -264,6 +258,62 @@ class MapPanel extends StatelessWidget {
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _Tiles extends StatefulWidget {
+  const _Tiles(this.url, {super.key});
+
+  final String url;
+
+  @override
+  State<_Tiles> createState() => _TilesState();
+}
+
+class _TilesState extends State<_Tiles> {
+  late final TileProvider _provider = AppScope.of(context).mapTiles();
+  bool _failed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = TrienColors.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        TileLayer(
+          urlTemplate: widget.url,
+          retinaMode: RetinaMode.isHighDensity(context),
+          userAgentPackageName: 'com.trien.app',
+          tileProvider: _provider,
+          errorTileCallback: (_, _, _) {
+            if (mounted && !_failed) setState(() => _failed = true);
+          },
+        ),
+        if (_failed)
+          Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(TrienRadius.flag),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    'Chưa tải được ảnh bản đồ',
+                    style: TrienText.caption.copyWith(color: colors.ink),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

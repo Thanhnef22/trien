@@ -39,14 +39,17 @@ class FakeVoice extends Voice {
 
 /// Ghi lại địa chỉ ảnh bản đồ app định tải; không gọi mạng.
 class FakeTiles extends TileProvider {
-  FakeTiles(this.asked);
+  FakeTiles(this.asked, {this.broken = false});
 
   final List<String> asked;
+
+  /// Máy chủ bản đồ hỏng.
+  final bool broken;
 
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     asked.add(getTileUrl(coordinates, options));
-    return MemoryImage(TileProvider.transparentImage);
+    return MemoryImage(broken ? Uint8List(1) : TileProvider.transparentImage);
   }
 }
 
@@ -71,6 +74,7 @@ class Harness {
   final Options options;
   final FakeVoice voice;
   final tiles = (asked: <String>[]);
+  bool brokenTiles = false;
 
   ActivityStore get store => account.workspace.store;
   RecordingController get recording => account.workspace.recording;
@@ -84,7 +88,7 @@ class Harness {
         theme: theme,
         options: options,
         now: now,
-        mapTiles: () => FakeTiles(tiles.asked),
+        mapTiles: () => FakeTiles(tiles.asked, broken: brokenTiles),
         child: TrienApp(home: home),
       ),
     );
