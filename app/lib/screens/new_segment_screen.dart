@@ -124,7 +124,13 @@ class _FormState extends State<_Form> {
     final (:fromM, :toM) = widget.open.reduce(
       (a, b) => b.toM - b.fromM > a.toM - a.fromM ? b : a,
     );
-    return (fromM: fromM, toM: min(toM, fromM + _maxLengthM));
+    // Vạch nằm sát vùng giữ kín thì lần sau xuất phát lệch vài chục mét là
+    // không được tính.
+    final inset = min(100.0, (toM - fromM - _minLengthM) / 2);
+    return (
+      fromM: fromM + inset,
+      toM: min(toM - inset, fromM + inset + _maxLengthM),
+    );
   }
 
   @override
