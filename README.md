@@ -31,6 +31,7 @@ Tên người và đường chạy trong ảnh là dữ liệu mẫu.
 - Tạo đoạn đường từ buổi tập, tìm đoạn quanh chỗ đang đứng, xem bảng xếp hạng.
 - Đua với kỷ lục của chính mình ngay lúc đang chạy qua đoạn đường: app hiện và đọc bạn đang nhanh hay chậm hơn bao nhiêu giây. Không cần mạng.
 - Đọc thời gian mỗi km bằng giọng tiếng Việt có sẵn của máy.
+- Bản đồ đường phố và địa hình của [OpenGIS.VN](https://maps.opengis.vn). Mặc định tắt, vì tải bản đồ là cho máy chủ đó biết khu vực bạn xem.
 - Buổi tập mặc định riêng tư. Chỉ buổi tự bật xếp hạng mới lên bảng, và người khác chỉ thấy tên hiển thị, thành tích, ngày.
 - Giao diện sáng và tối, dùng được với trình đọc màn hình và chữ phóng to.
 
@@ -145,7 +146,7 @@ Máy đo: Core i7-11800H, RAM 16 GB, Windows 11. Database chạy trong Docker, A
 - **Ngưỡng so khớp mới thử trên đường mô phỏng.** Với GPS nhiễu 10 m, có thể bỏ sót tới khoảng 7% lần chạy đúng tuyến, tùy đoạn gốc được ghi sạch đến đâu.
 - Đi vòng thêm dưới 15% chiều dài vẫn được tính. Đứng chờ ngay vạch đầu có thể bị cộng cả giờ chờ.
 - Người rành kỹ thuật có thể gửi dữ liệu giả lên bảng xếp hạng.
-- Đoạn đường không có bản đồ nền, chỉ có khoảng cách, hướng đi và dải 3D.
+- Bản đồ không xem được khi mất mạng, và OpenGIS.VN không cam kết phục vụ. Lúc đó vẫn thấy đường chạy trên nền trơn.
 - Backend mới chạy trên máy cá nhân, chưa đưa lên Internet. Bản phát hành cần `--dart-define=API_URL=https://...`; thiếu thì app chạy như chưa có máy chủ.
 
 - **Vuốt app khỏi danh sách gần đây thì việc ghi dừng.** Mở lại vẫn khôi phục được phần đã ghi. Muốn ghi tiếp cả lúc đó cần viết thêm dịch vụ nền bằng Kotlin.
@@ -162,4 +163,5 @@ Chạy thử ngoài trời để chỉnh ngưỡng, rồi đưa backend lên m�
 
 - Phần tài khoản ở backend và lớp gọi API trong app chép từ QLCT, một dự án khác của cùng tác giả, rồi sửa lại.
 - Giao diện tham khảo thiết kế **Ribbon Relief** của [Stringers](https://stringers.io/en/styles/?pick=ribbon-relief). Phần code và nội dung tiếng Việt được viết riêng cho dự án này.
+- Bản đồ: © [OpenGIS.VN](https://maps.opengis.vn), dữ liệu © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - Font Barlow Condensed, Inter và JetBrains Mono, giấy phép OFL.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../account/account_controller.dart';
 import '../account/account_errors.dart';
@@ -10,6 +11,7 @@ import '../track/track_point.dart';
 import '../widgets/controls.dart';
 import '../widgets/segment_row.dart';
 import '../widgets/sky.dart';
+import '../widgets/track_map.dart';
 import 'account/login_screen.dart';
 import 'account/register_screen.dart';
 import 'segment_screen.dart';
@@ -58,6 +60,9 @@ class _SegmentsScreenState extends State<SegmentsScreen> {
       _error = error;
     });
   }
+
+  void _open(SegmentSummary segment) =>
+      Navigator.push(context, SegmentScreen.route(segment.id)).ignore();
 
   static String _reason(Object error) => switch (error) {
     LocationUnavailable(problem: LocationProblem.serviceOff) =>
@@ -180,19 +185,33 @@ class _SegmentsScreenState extends State<SegmentsScreen> {
                   ],
                 ),
               ),
-              if (_found case (:final here, :final segments))
+              if (_found case (:final here, :final segments)
+                  when segments.isNotEmpty) ...[
+                const SizedBox(height: TrienSpace.cardGap),
+                MapPanel(
+                  MapContent(
+                    title: 'Đoạn đường quanh đây',
+                    here: LatLng(here.lat, here.lng),
+                    pins: [
+                      for (final segment in segments)
+                        (
+                          name: segment.name,
+                          at: LatLng(segment.start.lat, segment.start.lng),
+                          onTap: () => _open(segment),
+                        ),
+                    ],
+                  ),
+                ),
                 for (final segment in segments) ...[
                   const SizedBox(height: TrienSpace.cardGap),
                   SegmentRow(
                     key: ValueKey(segment.id),
                     segment: segment,
                     here: here,
-                    onTap: () => Navigator.push(
-                      context,
-                      SegmentScreen.route(segment.id),
-                    ),
+                    onTap: () => _open(segment),
                   ),
                 ],
+              ],
             ],
           ],
         ),

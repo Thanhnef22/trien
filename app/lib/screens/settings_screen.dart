@@ -210,6 +210,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             const SizedBox(height: TrienSpace.cardGap),
+            const _Section(
+              title: 'Bản đồ',
+              text:
+                  'Ảnh bản đồ tải từ OpenGIS.VN. Khi bật, máy chủ của họ biết '
+                  'khu vực bạn xem.',
+              child: OptionSwitch(Option.map, label: 'Hiện bản đồ'),
+            ),
+            const SizedBox(height: TrienSpace.cardGap),
             _Section(
               title: 'Giao diện',
               child: ListenableBuilder(

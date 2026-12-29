@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_map/flutter_map.dart';
 
 import '../account/account_controller.dart';
 import '../account/workspace.dart';
@@ -15,6 +16,7 @@ class AppRoot extends StatelessWidget {
     required this.options,
     required this.child,
     this.now = DateTime.now,
+    this.mapTiles = NetworkTileProvider.new,
     super.key,
   });
 
@@ -22,6 +24,7 @@ class AppRoot extends StatelessWidget {
   final ThemeController theme;
   final Options options;
   final DateTime Function() now;
+  final TileProvider Function() mapTiles;
   final Widget child;
 
   @override
@@ -34,6 +37,7 @@ class AppRoot extends StatelessWidget {
       theme: theme,
       options: options,
       now: now,
+      mapTiles: mapTiles,
       child: child,
     ),
   );
@@ -47,6 +51,7 @@ class AppScope extends InheritedWidget {
     required this.theme,
     required this.options,
     required this.now,
+    required this.mapTiles,
     required super.child,
     super.key,
   });
@@ -56,6 +61,7 @@ class AppScope extends InheritedWidget {
   final ThemeController theme;
   final Options options;
   final DateTime Function() now;
+  final TileProvider Function() mapTiles;
 
   ActivityStore get store => workspace.store;
   RecordingController get recording => workspace.recording;

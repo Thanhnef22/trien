@@ -5,7 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum Option {
   race(byDefault: true),
   raceVoice(byDefault: true),
-  kmVoice(byDefault: true);
+  kmVoice(byDefault: true),
+
+  /// Tắt sẵn: tải bản đồ là cho máy chủ khác biết khu vực đang xem.
+  map(byDefault: false),
+  terrain(byDefault: false);
 
   const Option({required this.byDefault});
 
