@@ -103,6 +103,26 @@ class _RibbonViewState extends State<RibbonView> {
   }
 }
 
+/// Vẽ dải đứng trên đĩa thẳng lên [canvas], cho video. Không có nhãn xuất phát,
+/// vì đường trong video đã bị cắt hai đầu.
+void paintRibbon(
+  Canvas canvas,
+  Size size, {
+  required RibbonScene scene,
+  required Sport sport,
+  required TrienColors colors,
+}) {
+  _PlinthPainter(colors).paint(canvas, size);
+  _RibbonPainter(
+    scene: scene,
+    sport: sport,
+    colors: colors,
+    scaler: TextScaler.noScaling,
+    showPlinth: true,
+    showStart: false,
+  ).paint(canvas, size);
+}
+
 /// Đổi tọa độ của [RibbonScene] sang điểm ảnh.
 class _Frame {
   /// Chừa chỗ cho cả đĩa và các nhãn.
@@ -247,6 +267,7 @@ class _RibbonPainter extends CustomPainter {
     required this.colors,
     required this.scaler,
     required this.showPlinth,
+    this.showStart = true,
   });
 
   final RibbonScene scene;
@@ -254,6 +275,7 @@ class _RibbonPainter extends CustomPainter {
   final TrienColors colors;
   final TextScaler scaler;
   final bool showPlinth;
+  final bool showStart;
 
   /// Bóng đổ của một đơn vị chiều cao, về phía trước bên trái.
   static const _shadow = Offset(-0.62, 0.2);
@@ -359,7 +381,7 @@ class _RibbonPainter extends CustomPainter {
 
   void _paintMarks(Canvas canvas, _Frame frame, Size size) {
     final start = scene.start;
-    if (start != null) {
+    if (start != null && showStart) {
       final foot = frame.at(start.foot);
       final altitude = start.altitude;
       final text = _text(

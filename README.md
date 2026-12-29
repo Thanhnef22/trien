@@ -26,6 +26,7 @@ Tên người và đường chạy trong ảnh là dữ liệu mẫu.
 - Mỗi điểm GPS được lưu ngay. App bị tắt giữa chừng thì mở lại có thể ghi tiếp.
 - Dải 3D xoay được, biểu đồ độ cao, pace từng km.
 - Thống kê tuần và tháng, mỗi ngày là một cột 3D.
+- Tạo video dọc 8 giây với dải 3D xoay một vòng để chia sẻ. Không có bản đồ, tên buổi hay ngày giờ, và bỏ 200 m quanh hai đầu.
 - Nhập và xuất GPX. Nhập trùng thì báo.
 - Đăng nhập để sao lưu và đồng bộ nhiều máy. Mất mạng vẫn ghi được, có mạng thì tự gửi.
 - Tạo đoạn đường từ buổi tập, tìm đoạn quanh chỗ đang đứng, xem bảng xếp hạng.
