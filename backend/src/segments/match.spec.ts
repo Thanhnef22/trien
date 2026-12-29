@@ -165,6 +165,23 @@ describe('matchSegment', () => {
     expectOnce(match(run, 'ride'), 125);
   });
 
+  it.each([
+    ['vạch đầu', 0],
+    ['vạch cuối', 1000],
+  ])('chờ 60 giây ở %s không bị tính vào thành tích', (_, at) => {
+    const times = Array.from({ length: 40 }, (_, seed) =>
+      match(
+        new Run(road, 5, gaussian(seed + 1))
+          .go(-400, at)
+          .stay(at, 60)
+          .go(at, 1400),
+      ),
+    ).flatMap(seconds);
+    expect(times).toHaveLength(40);
+    times.sort((a, b) => a - b);
+    expect(Math.abs(times[20] - 333)).toBeLessThanOrEqual(6);
+  });
+
   it('đường chữ chi 80 m, tốc độ gấp đôi vẫn khớp', () => {
     const zigzag = pathOf(
       (s) => (Math.floor(s / 80) % 2 === 0 ? 0.3 : 2.4),
@@ -205,7 +222,7 @@ describe('matchSegment', () => {
   });
 
   it('dữ liệu cố tình gây chậm vẫn dừng', () => {
-    const ring = pathOf((s) => (s * 2 * Math.PI) / 19_000, 0, 19_100);
+    const ring = pathOf((s) => (s * 2 * Math.PI) / 19_000, -100, 19_100);
     const lap = segmentOf(ring, 0, 19_000);
     // Đi ra đi vào vạch đầu hàng nghìn lần, tổng quãng đường vừa bằng đoạn.
     const run = new Run(ring);

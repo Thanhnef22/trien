@@ -151,8 +151,8 @@ void main() {
     expect(activity.id, id);
     expect(activity.moving, const Duration(seconds: 20));
     expect(activity.elapsed, const Duration(seconds: 70));
-    // Khoảng cách lúc nghỉ không tính.
-    expect(activity.distanceM, closeTo(63, 0.5));
+    // Khoảng cách lúc nghỉ và 3,5 m lẻ cuối mỗi chặng không tính.
+    expect(activity.distanceM, closeTo(56, 0.5));
     expect(now(store.pointsOf(id), later).last.leg, 1);
   });
 
@@ -243,8 +243,8 @@ void main() {
     expect(next.distanceM, distance);
     expect(next.moving, const Duration(seconds: 10));
     now(next.resume(), later);
-    walk(source, later, from: 300, count: 2);
-    expect(next.distanceM, closeTo(distance + 3.5, 0.1));
+    walk(source, later, from: 300, count: 3);
+    expect(next.distanceM, closeTo(distance + 7, 0.1));
     final open = now(store.recoverOpen(), later)!;
     expect(open.lastLeg, 1);
     expect(open.points.last.leg, 1);

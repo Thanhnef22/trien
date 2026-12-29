@@ -1,10 +1,15 @@
+import 'dart:math';
+
 import 'track_point.dart';
 
 /// Điểm có sai số lớn hơn mức này bị bỏ.
 const maxAccuracyM = 25.0;
 
-/// Đứng yên GPS vẫn rung vài mét, nên chỉ tính khi đã đi xa hơn mức này.
-const _minStepM = 3.0;
+/// Đứng yên GPS vẫn rung và trôi chậm. Bước ngắn hơn [_minStepM] thì chưa tính;
+/// bước chậm hơn [_driftSpeed] thì chờ tới khi đã rời xa [_leftM].
+const _minStepM = 5.0;
+const _driftSpeed = 0.5;
+const _leftM = 20.0;
 
 /// Số điểm liên tiếp cùng cho thấy vị trí cũ mới là vị trí sai.
 const _pointsToReanchor = 5;
@@ -59,8 +64,10 @@ class TrackAccumulator {
     }
     if (!_reachable(last, point)) return _reanchor(point);
 
-    final step = distanceBetween(kept.last.point, point);
-    if (step >= _minStepM) {
+    final from = kept.last.point;
+    final step = distanceBetween(from, point);
+    final seconds = point.time.difference(from.time).inMilliseconds / 1000;
+    if (step >= min(max(_minStepM, _driftSpeed * seconds), _leftM)) {
       _accept(point, part: kept.last.part, step: step);
     } else {
       _last = point;

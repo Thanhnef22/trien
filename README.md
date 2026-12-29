@@ -92,7 +92,7 @@ Database giữ **điểm GPS gốc**. Dải 3D, biểu đồ và pace từng km 
 GPS điện thoại luôn có nhiễu. Cộng thẳng các điểm lại thì đứng yên cũng thành đang chạy. App xử lý như sau:
 
 1. Bỏ điểm có sai số trên 25 m.
-2. Bỏ bước đi ngắn hơn 3 m, vì đó thường là rung khi đứng yên.
+2. Chưa tính bước ngắn hơn 5 m. Bước chậm hơn 0,5 m/s thì chờ tới khi đã rời chỗ cũ 20 m, vì đứng yên GPS vẫn trôi chậm. App không làm mượt đường để đo, vì cách đó cắt mất cua gắt.
 3. Bỏ điểm đòi hỏi tốc độ vô lý so với môn tập. Nếu 5 điểm liên tiếp đều "vô lý" nhưng khớp nhau, thì chính điểm cũ mới sai và app nhận vị trí mới.
 4. Độ cao đi qua bộ lọc trung vị, rồi lấy trung bình trong cửa sổ 50 m. Chỉ những đoạn lên từ 3 m trở lên mới tính là leo.
 5. Android có thể đổi mốc độ cao giữa buổi, làm số nhảy khoảng 30 m. App nhận ra cú nhảy đó và không tính là leo.
@@ -108,7 +108,7 @@ App luôn ghi vào SQLite trước. Mỗi thay đổi vào một hàng đợi tr
 ### So khớp đoạn đường
 
 1. **PostGIS chọn ứng viên.** Lấy các buổi cùng môn đi cách cả hai đầu đoạn không quá 30 m, bằng chỉ mục GiST.
-2. **Tìm lúc qua vạch.** Vạch là vòng tròn bán kính 25 m quanh mỗi đầu. Thời điểm qua vạch được nội suy giữa hai điểm GPS.
+2. **Tìm lúc qua vạch.** Vạch là vòng tròn bán kính 25 m quanh mỗi đầu. Thời điểm qua vạch được nội suy giữa hai điểm GPS. Đứng chờ ở vạch thì tính từ lúc rời vạch đầu tới lúc chạm vạch cuối.
 3. **Kiểm tra đường đi.** Ít nhất 95% số mẫu của đoạn phải khớp trong 25 m và đúng thứ tự, tính bằng quy hoạch động. Nhờ vậy chạy ngược chiều hay đi tắt không được tính.
 4. **Kiểm tra chiều dài và tốc độ.** Chiều dài lệch không quá 15%, đo trên đường đã làm mượt, vì nhiễu GPS làm đường thô dài ra. Mất tín hiệu quá 30 giây hoặc quá nhanh so với môn tập thì loại.
 

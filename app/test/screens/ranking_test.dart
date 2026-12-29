@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:trien/screens/detail_screen.dart';
 import 'package:trien/screens/segment_screen.dart';
 
@@ -82,6 +85,27 @@ void main() {
     app.server.segments['doan-1'] = FakeApi.segment();
     await app.tap(find.text('Dốc cầu'));
     expect(find.byType(SegmentScreen), findsOneWidget);
+  });
+
+  appTest('bật tắt nhanh: câu trả lời cũ tới muộn bị bỏ', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    final id = await recordRun(app.store);
+    await open(app, id);
+    final late = Completer<http.Response>();
+    var asked = 0;
+    app.server.before = (request) async =>
+        request.url.path.endsWith('/efforts') && ++asked == 1
+        ? late.future
+        : null;
+    for (var i = 0; i < 3; i++) {
+      await app.tap(find.text('Xếp hạng'));
+    }
+    expect(asked, greaterThan(1));
+    late.complete(FakeApi.json({'status': 'failed', 'efforts': <Object>[]}));
+    await app.settle();
+    expect(find.textContaining('Chưa tính được thành tích'), findsNothing);
   });
 
   appTest('chạm vào chữ Xếp hạng cũng bật', signedInAs: 'an', (

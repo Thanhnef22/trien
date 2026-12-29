@@ -7,6 +7,7 @@ import 'package:trien/screens/segment_screen.dart';
 import '../support/activities.dart';
 import '../support/fake_api.dart';
 import '../support/harness.dart';
+import '../support/tracks.dart';
 
 void main() {
   Map<String, Object> standing(int place, {String? name, bool isMe = false}) =>
@@ -54,6 +55,20 @@ void main() {
     // Bộ lọc tốc độ không được bỏ điểm nào.
     expect(ribbon.summary!.distanceM, closeTo(600, 1));
     await scrollTo(tester, app, find.textContaining('Chưa có ai trên bảng'));
+  });
+
+  appTest('đoạn có điểm cách nhau 10 m vẫn vẽ đủ mọi điểm', signedInAs: 'an', (
+    tester,
+    app,
+  ) async {
+    await open(app, {
+      'points': [
+        for (final point in northLine(count: 61, stepM: 10, stepS: 1))
+          [point.lat, point.lng, 10.0],
+      ],
+    });
+    final ribbon = tester.widget<RibbonView>(find.byType(RibbonView));
+    expect(ribbon.summary!.kept, hasLength(61));
   });
 
   appTest('người tạo đã xóa tài khoản thì không hiện tên', signedInAs: 'an', (
@@ -143,6 +158,24 @@ void main() {
     expect(find.text('Nguyễn An (bạn)'), findsNothing);
     expect(find.textContaining('Chưa có ai trên bảng'), findsOneWidget);
   });
+
+  appTest(
+    'mất mạng một lần khi đang tính thì vẫn tự cập nhật tiếp',
+    signedInAs: 'an',
+    (tester, app) async {
+      await open(app, {'matching': true});
+      await scrollTo(tester, app, find.text('Đang so với các buổi tập đã có'));
+      app.server.offline = true;
+      await tester.pump(const Duration(seconds: 3));
+      await app.settle();
+      app.server
+        ..offline = false
+        ..segments['doan-1']!['matching'] = false;
+      await tester.pump(const Duration(seconds: 3));
+      await app.settle();
+      expect(find.text('Đang so với các buổi tập đã có'), findsNothing);
+    },
+  );
 
   appTest('đang tính thì tự cập nhật', signedInAs: 'an', (tester, app) async {
     await open(app, {'matching': true});

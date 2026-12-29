@@ -34,7 +34,7 @@ describe('buổi tập', () => {
       name: 'Chạy buổi sáng',
       startedAt: new Date(START_MS).toISOString(),
       endedAt: new Date(START_MS + 333_000).toISOString(),
-      distanceM: expect.closeTo(999, 0),
+      distanceM: expect.closeTo(996, 0),
       ascentM: 12.5,
       movingMs: 333_000,
       imported: false,

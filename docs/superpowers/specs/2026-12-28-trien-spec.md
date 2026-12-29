@@ -160,7 +160,7 @@ Giao diện tiếng Việt, có chế độ sáng và tối, theo phong cách Ri
 
 **Bộ lọc và số liệu** *(ngưỡng là giá trị ban đầu, cần chỉnh sau khi thử ngoài trời)*
 - Bỏ điểm có sai số trên 25 m, điểm không mới hơn điểm trước, và điểm nhảy với tốc độ suy ra vượt ngưỡng theo môn: 12 m/s chạy, 30 m/s đạp xe, 6 m/s leo núi.
-- Chỉ cộng quãng đường khi đã đi ít nhất 3 m từ điểm tính gần nhất.
+- Chỉ cộng quãng đường khi đã đi ít nhất 5 m từ điểm tính gần nhất; đi chậm hơn 0,5 m/s thì phải rời xa 20 m.
 - Độ cao: trung vị 5 điểm, rồi trung bình trong 50 m đường đi. Tổng leo chỉ cộng khi thay đổi từ 3 m trở lên.
 - Bộ lọc là hàm thuần, không gọi GPS hay cơ sở dữ liệu, để test được với dữ liệu tổng hợp.
 - Điểm gốc (kể cả điểm bị bỏ, kèm sai số) được lưu để tính lại khi đổi ngưỡng.

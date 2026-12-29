@@ -84,7 +84,7 @@ app/ (Flutter, Android)
 | Độ chính xác | Bỏ điểm có sai số trên 25 m |
 | Thời gian | Bỏ điểm không mới hơn điểm trước |
 | Nhảy điểm | Bỏ nếu tốc độ suy ra vượt 12 m/s (chạy), 30 m/s (đạp xe), 6 m/s (leo núi) |
-| Đứng yên | Chỉ cộng quãng đường khi đã cách điểm tính gần nhất ít nhất 3 m |
+| Đứng yên | Chỉ cộng quãng đường khi đã cách điểm tính gần nhất ít nhất 5 m; đi chậm hơn 0,5 m/s thì phải rời xa 20 m |
 | Độ cao | Trung vị 5 điểm, rồi trung bình trong 50 m đường đi |
 | Tổng leo | Chỉ cộng khi thay đổi từ 3 m trở lên |
 

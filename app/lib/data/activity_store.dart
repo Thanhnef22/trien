@@ -295,47 +295,67 @@ class ActivityStore {
   }
 
   /// Trả `null` nếu buổi này đã có.
-  Future<String?> import(GpxTrack track, Sport sport) =>
-      _db.transaction(() async {
-        final points = track.points;
-        if (await _hasTrack(points)) return null;
+  Future<String?> import(GpxTrack track, Sport sport) async {
+    final points = track.points;
+    await _fetchTracksAround(points.first.time, points.last.time);
+    return _db.transaction(() async {
+      if (await _hasTrack(points)) return null;
 
-        final id = const Uuid().v4();
-        final legs = <int, LegRow>{};
-        for (final point in points) {
-          final time = point.time.millisecondsSinceEpoch;
-          final leg = legs[point.leg];
-          legs[point.leg] = LegRow(
-            activityId: id,
-            leg: point.leg,
-            startedAt: min(leg?.startedAt ?? time, time),
-            endedAt: max(leg?.endedAt ?? time, time),
-          );
-        }
-        final summary = TrackSummary.of(points, sport);
-        final startedAt = legs.values.map((leg) => leg.startedAt).reduce(min);
-        await _db
-            .into(_db.activities)
-            .insert(
-              ActivitiesCompanion.insert(
-                id: id,
-                sport: sport,
-                name: track.name ?? defaultName(sport, _time(startedAt)),
-                startedAt: startedAt,
-                endedAt: Value(
-                  legs.values.map((leg) => leg.endedAt!).reduce(max),
-                ),
-                finished: true,
-                distanceM: summary.distanceM,
-                ascentM: summary.ascentM,
-                movingMs: _moving(legs.values).inMilliseconds,
-                imported: true,
+      final id = const Uuid().v4();
+      final legs = <int, LegRow>{};
+      for (final point in points) {
+        final time = point.time.millisecondsSinceEpoch;
+        final leg = legs[point.leg];
+        legs[point.leg] = LegRow(
+          activityId: id,
+          leg: point.leg,
+          startedAt: min(leg?.startedAt ?? time, time),
+          endedAt: max(leg?.endedAt ?? time, time),
+        );
+      }
+      final summary = TrackSummary.of(points, sport);
+      final startedAt = legs.values.map((leg) => leg.startedAt).reduce(min);
+      await _db
+          .into(_db.activities)
+          .insert(
+            ActivitiesCompanion.insert(
+              id: id,
+              sport: sport,
+              name: track.name ?? defaultName(sport, _time(startedAt)),
+              startedAt: startedAt,
+              endedAt: Value(
+                legs.values.map((leg) => leg.endedAt!).reduce(max),
               ),
-            );
-        await _insertTrack(id, legs.values, points);
-        await _queue(id, ChangeKind.create);
-        return id;
-      });
+              finished: true,
+              distanceM: summary.distanceM,
+              ascentM: summary.ascentM,
+              movingMs: _moving(legs.values).inMilliseconds,
+              imported: true,
+            ),
+          );
+      await _insertTrack(id, legs.values, points);
+      await _queue(id, ChangeKind.create);
+      return id;
+    });
+  }
+
+  /// Buổi mới đồng bộ về chưa có điểm nào để so trùng, nên tải trước.
+  Future<void> _fetchTracksAround(DateTime from, DateTime to) async {
+    final ids =
+        await (_db.select(_db.activities)..where(
+              (row) =>
+                  row.trackSaved.not() &
+                  row.startedAt.isSmallerOrEqualValue(
+                    from.millisecondsSinceEpoch,
+                  ) &
+                  row.endedAt.isBiggerOrEqualValue(to.millisecondsSinceEpoch),
+            ))
+            .map((row) => row.id)
+            .get();
+    for (final id in ids) {
+      await pointsOf(id);
+    }
+  }
 
   Future<void> _insertTrack(
     String id,

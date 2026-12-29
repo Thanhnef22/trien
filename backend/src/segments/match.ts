@@ -18,6 +18,8 @@ export interface Effort {
 }
 
 const NEAR_M = 25;
+/** Hai lần lại gần vạch lệch nhau dưới mức này thì coi là gần như nhau. */
+const SAME_PASS_M = 10;
 const MAX_LENGTH_ERROR = 0.15;
 const MIN_COVERAGE = 0.95;
 const MAX_SILENCE_MS = 30_000;
@@ -69,8 +71,8 @@ export function matchSegment(
 
   return stretches.flatMap((stretch) => {
     const run = toRun(stretch, toPlane);
-    const starts = crossings(run, target[0]);
-    const ends = crossings(run, target[target.length - 1]);
+    const starts = crossings(run, target[0], 'last');
+    const ends = crossings(run, target[target.length - 1], 'first');
     const longestSilence = silences(run);
     const efforts: Effort[] = [];
     // Trên vòng khép kín, vạch cuối của vòng này sát vạch đầu của vòng sau.
@@ -119,10 +121,26 @@ function toRun(
   }));
 }
 
-/** Mỗi lần ở liền mạch trong 25 m quanh [spot], lấy lúc gần nhất. */
-function crossings(run: RunPoint[], spot: Spot): Crossing[] {
+/**
+ * Mỗi lần ở liền mạch trong 25 m quanh [spot] là một lần qua. Đứng chờ ở vạch
+ * thì GPS rung sát vạch nhiều lần: vạch đầu lấy lần cuối (lúc rời đi), vạch cuối
+ * lấy lần đầu (lúc tới nơi).
+ */
+function crossings(run: RunPoint[], spot: Spot, take: 'first' | 'last') {
   const found: Crossing[] = [];
-  let nearest = Infinity;
+  let visit: (Crossing & { distance: number })[] = [];
+  const leave = (): void => {
+    const nearest = Math.min(...visit.map(({ distance }) => distance));
+    const passes = visit.filter(
+      ({ distance }, i) =>
+        distance <= nearest + SAME_PASS_M &&
+        distance <= (visit[i - 1]?.distance ?? Infinity) &&
+        distance <= (visit[i + 1]?.distance ?? Infinity),
+    );
+    const pass = passes.at(take === 'first' ? 0 : -1);
+    if (pass) found.push(pass);
+    visit = [];
+  };
   for (let index = 0; index + 1 < run.length; index++) {
     const [a, b] = [run[index], run[index + 1]];
     // Lúc tạm dừng không biết người chạy đã đi đường nào.
@@ -130,19 +148,18 @@ function crossings(run: RunPoint[], spot: Spot): Crossing[] {
     const ratio = closestRatio(a, b, spot);
     const distance = gap(between(a, b, ratio), spot);
     if (distance > NEAR_M) {
-      nearest = Infinity;
+      leave();
       continue;
     }
-    if (distance >= nearest) continue;
-    if (nearest !== Infinity) found.pop();
-    nearest = distance;
-    found.push({
+    visit.push({
       index,
       ratio,
+      distance,
       timeMs: a.timeMs + (b.timeMs - a.timeMs) * ratio,
       metres: a.metres + (b.metres - a.metres) * ratio,
     });
   }
+  leave();
   return found;
 }
 

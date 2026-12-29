@@ -20,7 +20,13 @@ export interface AcceptedPoint extends TrackPoint {
 }
 
 const MAX_ACCURACY_M = 25;
-const MIN_STEP_M = 3;
+/**
+ * Đứng yên GPS vẫn rung và trôi chậm. Bước ngắn hơn MIN_STEP_M thì chưa tính;
+ * bước chậm hơn DRIFT_SPEED thì chờ tới khi đã rời xa LEFT_M.
+ */
+const MIN_STEP_M = 5;
+const DRIFT_SPEED = 0.5;
+const LEFT_M = 20;
 const POINTS_TO_REANCHOR = 5;
 const PRIVACY_RADIUS_M = 200;
 const MAX_SPEED: Record<Sport, number> = { run: 12, ride: 30, hike: 6 };
@@ -57,7 +63,10 @@ export function acceptPoints(
       keep(point, lastKept.part + 1, 0);
     } else if (reachable(last, point)) {
       const step = distanceBetween(lastKept, point);
-      if (step >= MIN_STEP_M) {
+      const seconds = (point.timeMs - lastKept.timeMs) / 1000;
+      if (
+        step >= Math.min(Math.max(MIN_STEP_M, DRIFT_SPEED * seconds), LEFT_M)
+      ) {
         keep(point, lastKept.part, step);
       } else {
         const { distanceM, part } = lastKept;

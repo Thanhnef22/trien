@@ -61,25 +61,34 @@ class _SegmentScreenState extends State<SegmentScreen> {
         _segment = segment;
         _shape ??= _summaryOf(segment);
       });
-      if (segment.matching && ++_polls < _maxPolls) {
-        _timer = Timer(_pollEvery, _load);
-      }
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (!mounted) return;
+      setState(() => _error = error);
+    }
+    // Mất mạng một lần thì vẫn hỏi tiếp.
+    if ((_segment?.matching ?? false) && ++_polls < _maxPolls) {
+      _timer = Timer(_pollEvery, _load);
     }
   }
 
-  /// Các điểm cách nhau một phút, để bộ lọc tốc độ không bỏ điểm nào.
-  static TrackSummary _summaryOf(SegmentDetail segment) => TrackSummary.of([
-    for (final (index, point) in segment.points.indexed)
-      TrackPoint(
-        lat: point.lat,
-        lng: point.lng,
-        altitude: point.altitude,
+  /// Giờ giả như đi đều 2 m/s, để bộ lọc tốc độ không bỏ điểm nào.
+  static TrackSummary _summaryOf(SegmentDetail segment) {
+    final points = <TrackPoint>[];
+    for (final (:lat, :lng, :altitude) in segment.points) {
+      TrackPoint at(DateTime time) => TrackPoint(
+        lat: lat,
+        lng: lng,
+        altitude: altitude,
         accuracy: 0,
-        time: DateTime.utc(2000).add(Duration(minutes: index)),
-      ),
-  ], segment.sport);
+        time: time,
+      );
+      final last = points.lastOrNull;
+      final start = last?.time ?? DateTime.utc(2000);
+      final metres = last == null ? 0.0 : distanceBetween(last, at(start));
+      points.add(at(start.add(Duration(milliseconds: (metres * 500).ceil()))));
+    }
+    return TrackSummary.of(points, segment.sport);
+  }
 
   Future<void> _delete() async {
     final navigator = Navigator.of(context);
