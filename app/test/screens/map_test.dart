@@ -33,6 +33,20 @@ void main() {
     expect(find.textContaining('OpenStreetMap'), findsOneWidget);
   });
 
+  appTest('máy chủ bản đồ hỏng thì nói rõ, đường chạy vẫn còn', (
+    tester,
+    app,
+  ) async {
+    app.brokenTiles = true;
+    await app.options.set(Option.map, on: true);
+    final id = await recordRun(app.store);
+    await app.open(home: DetailScreen(activityId: id));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await app.settle();
+    expect(find.text('Chưa tải được ảnh bản đồ'), findsOneWidget);
+    expect(find.byType(PolylineLayer<Object>), findsOneWidget);
+  });
+
   appTest('mở lớn rồi đổi sang địa hình, app nhớ lựa chọn', (
     tester,
     app,
