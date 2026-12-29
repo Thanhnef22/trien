@@ -6,6 +6,7 @@ import 'package:trien/account/api_client.dart';
 import 'package:trien/data/activity_store.dart';
 import 'package:trien/data/database.dart';
 import 'package:trien/data/sync_engine.dart';
+import 'package:trien/track/gpx.dart';
 import 'package:trien/track/track_point.dart';
 
 import '../support/fake_api.dart';
@@ -88,6 +89,28 @@ void main() {
     expect(other.startedAt, trackStart);
     expect(other.elapsed, const Duration(minutes: 5));
   });
+
+  test(
+    'nhập GPX của buổi chưa tải đường đi về thì vẫn nhận ra trùng',
+    () async {
+      final phone = await device();
+      final id = await phone.record();
+      await phone.engine.sync();
+      final points = await phone.store.pointsOf(id);
+      final tablet = await device();
+      expect((await tablet.only()).trackSaved, isFalse);
+
+      final same = GpxTrack(points: points);
+      expect(await tablet.store.import(same, Sport.run), isNull);
+      expect(await tablet.all(), hasLength(1));
+
+      // Người khác chạy cùng lúc thì vẫn nhập được.
+      final other = GpxTrack(
+        points: northLine(count: 30, stepM: 10, stepS: 4, fromS: 5),
+      );
+      expect(await tablet.store.import(other, Sport.run), isNotNull);
+    },
+  );
 
   test('mất phản hồi rồi gửi lại không tạo bản trùng', () async {
     final phone = await device();

@@ -38,6 +38,9 @@ class _RankingPanelState extends State<RankingPanel> {
   Timer? _timer;
   int _polls = 0;
 
+  /// Tăng mỗi lần hỏi lại từ đầu, để bỏ câu trả lời của lần trước.
+  int _round = 0;
+
   bool get _waitingToSend =>
       _pending == null ||
       _pending!.contains(ChangeKind.create) ||
@@ -69,6 +72,7 @@ class _RankingPanelState extends State<RankingPanel> {
   void _start() {
     _timer?.cancel();
     _polls = 0;
+    _round++;
     setState(() {
       _result = null;
       _error = null;
@@ -78,6 +82,7 @@ class _RankingPanelState extends State<RankingPanel> {
 
   Future<void> _load() async {
     final polls = ++_polls;
+    final round = _round;
     ActivityEfforts? result;
     Object? error;
     try {
@@ -86,7 +91,7 @@ class _RankingPanelState extends State<RankingPanel> {
       error = caught;
     }
     // Đã rời màn hình, hoặc đã hỏi lại từ đầu trong lúc chờ.
-    if (!mounted || polls != _polls || !widget.activity.ranked) return;
+    if (!mounted || round != _round || !widget.activity.ranked) return;
     setState(() {
       _result = result;
       _error = error;
