@@ -68,6 +68,25 @@ void main() {
     expect(track.distanceM, 0);
   });
 
+  test('đứng yên mà GPS trôi chậm 15 m không cộng quãng đường', () {
+    final track = run([
+      for (var i = 0; i < 600; i++)
+        northLine(
+          count: 1,
+          stepM: 0,
+          stepS: 1,
+          fromM: (i % 100 < 50 ? i % 100 : 100 - i % 100) * 0.3,
+          fromS: i,
+        ).single,
+    ]);
+    expect(track.distanceM, 0);
+  });
+
+  test('leo dốc 0,3 m mỗi giây vẫn được cộng', () {
+    final track = run(northLine(count: 1000, stepM: 0.3, stepS: 1));
+    expect(track.distanceM, closeTo(300, 20));
+  });
+
   test('không cộng quãng đường và thời gian nghỉ giữa hai chặng', () {
     final track = run([
       ...northLine(count: 51, stepM: 10, stepS: 4),

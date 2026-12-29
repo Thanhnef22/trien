@@ -46,9 +46,9 @@ void main() {
     await app.tap(find.text('Bắt đầu'));
     await walk(tester, app, 100);
     expect(find.text('GPS tốt'), findsOneWidget);
-    expect(find.text('0,32'), findsOneWidget);
+    expect(find.text('0,31'), findsOneWidget);
     expect(find.text('1:40'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^5:1\d$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^5:[12]\d$')), findsOneWidget);
   });
 
   appTest('từ chối quyền hẳn thì có nút mở cài đặt', (tester, app) async {

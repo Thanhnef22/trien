@@ -95,6 +95,16 @@ final Map<String, (Sport, List<TrackPoint>)> _cases = {
       ...northLine(count: 50, stepM: _stepM, stepS: 4, fromM: 500, fromS: 404),
     ],
   ),
+  'GPS trôi khi đứng yên': (
+    Sport.run,
+    [
+      ..._line(count: 50),
+      // Trôi chậm ra 15 m rồi về, mỗi giây 0,3 m.
+      for (var i = 0; i < 200; i++)
+        _at(480 + (i % 100 < 50 ? i % 100 : 100 - i % 100) * 0.3, 200 + i),
+      ...northLine(count: 50, stepM: _stepM, stepS: 4, fromM: 490, fromS: 404),
+    ],
+  ),
   'điểm đầu sai 5 km': (
     Sport.run,
     [
